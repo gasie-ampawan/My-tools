@@ -3,8 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d9488">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Working Tools">
   <title>My Working Tools Ultimate — APW.Gasie © 2026</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%230d9488%22/><text x=%2250%22 y=%2268%22 font-size=%2256%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22>U</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%230d9488%22/><text x=%2250%22 y=%2268%22 font-size=%2256%22 font-family=%22sans-serif%22 font-weight=%22bold%22 fill=%22white%22 text-anchor=%22middle%22>U</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -328,11 +333,12 @@
       <button type="button" class="brand" id="homeLogoBtn">
         <span class="brand-logo">U</span>
         <span class="brand-name">My Working Tools <span style="font-size: 14px; font-weight: 500;">Ultimate</span></span>
-        <span class="brand-badge">96 Tools Ready</span>
+        <span class="brand-badge">109 Tools Ready</span>
       </button>
       <div class="topbar-right">
+        <button type="button" class="btn btn-secondary" id="pwaInstallBtn" style="padding: 7px 12px; border-radius: 999px; font-size: 13px;" title="ติดตั้งเป็นแอปพลิเคชันบนมือถือหรือคอมพิวเตอร์">📲 ติดตั้งแอป</button>
         <button type="button" class="btn btn-secondary" id="themeToggleBtn" style="padding: 7px 12px; border-radius: 999px; font-size: 13px;" title="สลับโหมดกลางคืน / สว่าง">🌙 โหมดมืด</button>
-        <button type="button" class="menu-popup-btn" id="openMenuPopupBtn">☰ เมนูเครื่องมือทั้งหมด (96)</button>
+        <button type="button" class="menu-popup-btn" id="openMenuPopupBtn">☰ เมนูเครื่องมือทั้งหมด (109)</button>
         <div style="font-size: 12.5px; font-weight: 700; color: var(--muted);">APW.Gasie &copy; 2026</div>
       </div>
     </div>
@@ -840,7 +846,9 @@
           { id: 'qr-scanner', name: 'สแกน QR Code & โค้ดฝัง Google Sites', desc: 'อัปโหลดรูปภาพหรือใช้กล้องสแกน QR และสร้าง Embed Code ทันที', icon: 'eye' },
           { id: 'short-link', name: 'ย่อลิงก์ & QR Code ในตัว', desc: 'ย่อ URL ยาวผ่านบริการ TinyURL พร้อม QR Code อัตโนมัติ', icon: 'shortLink' },
           { id: 'qr-vcard-wifi', name: 'สร้าง QR นามบัตร (vCard) & Wi-Fi', desc: 'สร้าง QR สแกนบันทึกรายชื่อติดต่อหรือเชื่อมต่อ Wi-Fi ทันที', icon: 'qrCode' },
-          { id: 'qr-batch-gen', name: 'สร้าง QR Code แบบชุดทีละหลายรายการ (.ZIP)', desc: 'ป้อนข้อความหรือลิงก์หลายบรรทัดเพื่อสร้างรูป QR Code และดาวน์โหลดเป็น ZIP', icon: 'qrCode' }
+          { id: 'qr-batch-gen', name: 'สร้าง QR Code แบบชุดทีละหลายรายการ (.ZIP)', desc: 'ป้อนข้อความหรือลิงก์หลายบรรทัดเพื่อสร้างรูป QR Code และดาวน์โหลดเป็น ZIP', icon: 'qrCode' },
+          { id: 'utm-link-builder', name: 'สร้างลิงก์ติดตามแคมเปญ (UTM Link Builder)', desc: 'ประกอบพารามิเตอร์ utm_source, medium, campaign สำหรับวัดผลโฆษณา', icon: 'shortLink' },
+          { id: 'whatsapp-line-link', name: 'สร้างลิงก์แชท LINE / WhatsApp & QR ด่วน', desc: 'สร้างลิงก์คลิกทักแชทพร้อมข้อความอัตโนมัติและคิวอาร์โค้ดหน้าร้าน', icon: 'qrCode' }
         ]
       },
       {
@@ -860,7 +868,9 @@
           { id: 'thai-num-formatter', name: 'แปลงเลขไทย ↔ เลขอารบิก & จัดเว้นวรรค', desc: 'แปลงเลขไทย-อารบิกได้สองทาง พร้อมจัดช่องว่างระหว่างคำไทยกับตัวเลข/อังกฤษ', icon: 'language' },
           { id: 'case-headline-checker', name: 'แปลงตัวพิมพ์ใหญ่-เล็ก & ตรวจหัวข้อ SEO', desc: 'แปลง UPPERCASE, lowercase, Title Case และนับความยาวหัวข้อ/ย่อหน้า', icon: 'pencil' },
           { id: 'keyword-frequency', name: 'แยกคำสำคัญ & นับความถี่คำ (CSV)', desc: 'วิเคราะห์คำที่พบบ่อยที่สุดในบทความพร้อมสัดส่วน % และดาวน์โหลดตาราง CSV', icon: 'wordCount' },
-          { id: 'morse-code-tool', name: 'ตัวแปลง & ถอดรหัสมอร์ส (Morse Code)', desc: 'แปลงข้อความภาษาอังกฤษ/ตัวเลขเป็นรหัสมอร์ส ฟังเสียงตื๊ด-ตืด และถอดรหัสกลับ', icon: 'language' }
+          { id: 'morse-code-tool', name: 'ตัวแปลง & ถอดรหัสมอร์ส (Morse Code)', desc: 'แปลงข้อความภาษาอังกฤษ/ตัวเลขเป็นรหัสมอร์ส ฟังเสียงตื๊ด-ตืด และถอดรหัสกลับ', icon: 'language' },
+          { id: 'thai-romanizer', name: 'ถอดเสียงชื่อภาษาไทยเป็นอังกฤษ (Royal Romanization)', desc: 'ช่วยเทียบการสะกดชื่อ-นามสกุลไทยเป็นอักษรโรมันมาตรฐานราชบัณฑิตฯ', icon: 'language' },
+          { id: 'slug-url-cleaner', name: 'สร้าง URL Slug & ล้างอักขระพิเศษชื่อไฟล์', desc: 'แปลงหัวข้อบทความหรือชื่อไฟล์ให้เป็นรูปแบบ Slug ที่สะอาดพร้อมใช้งาน', icon: 'shortLink' }
         ]
       },
       {
@@ -885,7 +895,10 @@
           { id: 'checklist-sop-builder', name: 'เช็กลิสต์เปิด-ปิดงาน & คู่มือ SOP', desc: 'สร้างเช็กลิสต์ขั้นตอนการทำงานประจำวัน/ประจำเดือน กดติ๊กความคืบหน้า และส่งออก .TXT', icon: 'wordCount' },
           { id: 'split-bill-calc', name: 'คำนวณหารค่าใช้จ่าย & ค่าเลี้ยงรับรอง', desc: 'คำนวณหารค่าอาหาร/ค่าใช้จ่ายร่วมกัน รองรับทิป/ค่าบริการ และสรุปยอดต่อคน', icon: 'money' },
           { id: 'contract-expiry-alert', name: 'เช็กวันหมดอายุสัญญา & เอกสารสำคัญ', desc: 'คำนวณจำนวนวันที่เหลือจนถึงวันหมดอายุสัญญา/ใบอนุญาต/ประกัน และแจ้งเตือนล่วงหน้า', icon: 'wordCount' },
-          { id: 'text-diff-compare', name: 'เปรียบเทียบข้อความ 2 ฉบับ (Text Diff)', desc: 'เปรียบเทียบข้อความต้นฉบับกับฉบับแก้ไขทีละบรรทัด เพื่อดูจุดที่เพิ่ม ลบ หรือเปลี่ยนแปลง', icon: 'eye' }
+          { id: 'text-diff-compare', name: 'เปรียบเทียบข้อความ 2 ฉบับ (Text Diff)', desc: 'เปรียบเทียบข้อความต้นฉบับกับฉบับแก้ไขทีละบรรทัด เพื่อดูจุดที่เพิ่ม ลบ หรือเปลี่ยนแปลง', icon: 'eye' },
+          { id: 'shift-roster-gen', name: 'จัดตารางเวร & กะการทำงานอัตโนมัติ', desc: 'สุ่มหรือหมุนเวียนรายชื่อพนักงานเข้ากะเช้า-บ่าย-ดึก และส่งออกตาราง CSV', icon: 'organizePdf' },
+          { id: 'kanban-board-mini', name: 'บอร์ดติดตามสถานะงาน (Mini Kanban)', desc: 'จัดการงานแยกคอลัมน์ รอดำเนินการ / กำลังทำ / เสร็จสิ้น บันทึกในเครื่องอัตโนมัติ', icon: 'organizePdf' },
+          { id: 'hash-checksum-tool', name: 'สร้างรหัสตรวจสอบไฟล์ SHA-256 / Hash', desc: 'คำนวณค่าแฮช SHA-256 ของข้อความหรือไฟล์เพื่อตรวจสอบความถูกต้องไม่ถูกแก้ไข', icon: 'password' }
         ]
       },
       {
@@ -900,7 +913,9 @@
           { id: 'novel-writer', name: 'สตูดิโอแต่งนิยาย', desc: 'พื้นที่เขียนนิยายนับคำเรียลไทม์ จัดย่อหน้าอัตโนมัติ และบันทึกไฟล์', icon: 'wordCount' },
           { id: 'ebook-maker', name: 'สร้าง E-Book (ทำอีบุ๊ค)', desc: 'สร้าง E-Book ภาษาไทยพร้อมหน้าปกและส่งออกเป็น PDF / EPUB', icon: 'imgToPdf' },
           { id: 'ebook-builder', name: 'สร้าง E-Book Builder (ฉบับด่วน)', desc: 'ป้อนชื่อเรื่อง ผู้เขียน และเนื้อหาเพื่อสร้างไฟล์ E-Book PDF และ TXT ภาษาไทยทันที', icon: 'imgToPdf' },
-          { id: 'page-layout', name: 'จัดหน้ากระดาษ & Export ไฟล์', desc: 'จัดหน้ากระดาษ A4 ใส่เลขหน้าและส่งออกไฟล์ PDF ภาษาไทยสมบูรณ์', icon: 'pageNumPdf' }
+          { id: 'page-layout', name: 'จัดหน้ากระดาษ & Export ไฟล์', desc: 'จัดหน้ากระดาษ A4 ใส่เลขหน้าและส่งออกไฟล์ PDF ภาษาไทยสมบูรณ์', icon: 'pageNumPdf' },
+          { id: 'dialogue-formatter', name: 'จัดรูปแบบบทสนทนา & ตรวจเครื่องหมายคำพูด', desc: 'จัดระเบียบเครื่องหมายอัญประกาศ “...” และเว้นบรรทัดบทสนทนานิยายให้อ่านง่าย', icon: 'pencil' },
+          { id: 'royalty-calc', name: 'คำนวณส่วนแบ่งรายได้นักเขียน E-Book (Royalty)', desc: 'คำนวณส่วนแบ่งค่าลิขสิทธิ์สุทธิหลังหักค่าธรรมเนียมแพลตฟอร์มและภาษีหัก ณ ที่จ่าย', icon: 'money' }
         ]
       },
       {
@@ -915,7 +930,11 @@
           { id: 'loan-calc', name: 'คำนวณค่างวดสินเชื่อ ดอกเบี้ยบ้าน/รถ', desc: 'คำนวณยอดผ่อนต่อเดือน ดอกเบี้ยรวม และตารางผ่อนชำระ', icon: 'money' },
           { id: 'promptpay-gen', name: 'สร้าง QR พร้อมเพย์รับเงิน', desc: 'สร้าง QR พร้อมเพย์มาตรฐาน EMVCo คำนวณ Checksum CRC16 แท้ 100%', icon: 'qrCode' },
           { id: 'data-dashboard', name: 'สร้าง Dashboard กราฟจากไฟล์ CSV/Excel/JSON', desc: 'อัปโหลดไฟล์ Excel (.xlsx/.xls), CSV หรือ JSON เพื่อสร้าง Auto-Dashboard กราฟ KPI และตัวกรองแบบมืออาชีพ', icon: 'money' },
-          { id: 'percent-calc', name: 'โปรแกรมคำนวณเปอร์เซ็นต์ (%) สารพัดประโยชน์', desc: 'คำนวณ X% ของ Y, หาว่า X เป็นกี่ % ของ Y, ส่วนลด และอัตราเพิ่ม/ลด (%)', icon: 'money' }
+          { id: 'percent-calc', name: 'โปรแกรมคำนวณเปอร์เซ็นต์ (%) สารพัดประโยชน์', desc: 'คำนวณ X% ของ Y, หาว่า X เป็นกี่ % ของ Y, ส่วนลด และอัตราเพิ่ม/ลด (%)', icon: 'money' },
+          { id: 'installment-compare', name: 'เปรียบเทียบผ่อน 0% กับดอกเบี้ยรายเดือน', desc: 'เปรียบเทียบความคุ้มค่าระหว่างจ่ายสด ผ่อน 0% และผ่อนแบบมีดอกเบี้ยพร้อมส่วนลดเงินสด', icon: 'money' },
+          { id: 'petty-cash-log', name: 'สมุดคุมเงินสดย่อย (Petty Cash Book)', desc: 'บันทึกรายรับ-รายจ่ายเงินสดย่อย คำนวณยอดคงเหลืออัตโนมัติ และส่งออกไฟล์ CSV', icon: 'money' },
+          { id: 'currency-converter', name: 'แปลงสกุลเงินต่างประเทศ (THB / USD / JPY / CNY)', desc: 'คำนวณแลกเปลี่ยนเงินตราต่างประเทศพร้อมตั้งเรตอัตราแลกเปลี่ยนเองได้', icon: 'money' },
+          { id: 'compound-interest', name: 'คำนวณดอกเบี้ยทบต้น & เป้าหมายเงินออม', desc: 'จำลองการออมเงินรายเดือนพร้อมผลตอบแทนทบต้นรายปีเพื่อวางแผนการเงินระยะยาว', icon: 'money' }
         ]
       }
     ];
@@ -7389,6 +7408,397 @@ https://example.com/item-2
           downloadBlob(new Blob(['\ufeff' + outVal], { type: 'text/plain;charset=utf-8' }), safeTopic + '.txt');
           notify('ดาวน์โหลดรายงานสรุป (.txt) เรียบร้อย!');
         };
+      },
+
+      'utm-link-builder': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field" style="flex:2;"><label>ลิงก์เว็บไซต์ปลายทาง (Website URL)</label><input type="url" id="utmBase" class="input" value="https://example.com/promo"></div>
+            <div class="field"><label>แหล่งที่มา (utm_source)</label><input type="text" id="utmSrc" class="input" value="facebook"></div>
+            <div class="field"><label>สื่อโฆษณา (utm_medium)</label><input type="text" id="utmMed" class="input" value="social"></div>
+            <div class="field"><label>ชื่อแคมเปญ (utm_campaign)</label><input type="text" id="utmCamp" class="input" value="sale_2026"></div>
+          </div>
+          <div class="controls-row">
+            <input type="text" id="utmOut" class="input" readonly>
+            <button type="button" class="btn btn-primary" id="utmCopy">📋 คัดลอกลิงก์ UTM</button>
+          </div>
+        `;
+        const buildUtm = () => {
+          let base = root.querySelector('#utmBase').value.trim() || 'https://example.com';
+          if (!/^https?:\/\//i.test(base)) base = 'https://' + base;
+          try {
+            const u = new URL(base);
+            const s = root.querySelector('#utmSrc').value.trim();
+            const m = root.querySelector('#utmMed').value.trim();
+            const c = root.querySelector('#utmCamp').value.trim();
+            if (s) u.searchParams.set('utm_source', s);
+            if (m) u.searchParams.set('utm_medium', m);
+            if (c) u.searchParams.set('utm_campaign', c);
+            root.querySelector('#utmOut').value = u.toString();
+          } catch (_) { root.querySelector('#utmOut').value = base; }
+        };
+        ['#utmBase', '#utmSrc', '#utmMed', '#utmCamp'].forEach(sel => root.querySelector(sel).oninput = buildUtm);
+        root.querySelector('#utmCopy').onclick = () => copyToClipboard(root.querySelector('#utmOut').value, 'คัดลอกลิงก์ UTM แล้ว!');
+        buildUtm();
+      },
+
+      'whatsapp-line-link': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field" style="max-width:200px;"><label>แพลตฟอร์ม</label><select id="wlPlat" class="select"><option value="line">LINE Official / ส่วนตัว</option><option value="wa">WhatsApp (เบอร์โทร)</option></select></div>
+            <div class="field"><label>LINE ID หรือ เบอร์โทร (เช่น @shop หรือ 0812345678)</label><input type="text" id="wlId" class="input" value="@myshop"></div>
+            <div class="field"><label>ข้อความทักทายล่วงหน้า</label><input type="text" id="wlMsg" class="input" value="สวัสดีครับ สนใจสอบถามรายละเอียด"></div>
+          </div>
+          <div class="controls-row">
+            <input type="text" id="wlOut" class="input" readonly>
+            <button type="button" class="btn btn-primary" id="wlCopy">📋 คัดลอกลิงก์</button>
+            <button type="button" class="btn btn-secondary" id="wlDl">📥 โหลด QR PNG</button>
+          </div>
+          <div class="preview-box"><canvas id="wlC" width="210" height="210" style="border-radius:10px;"></canvas></div>
+        `;
+        const c = root.querySelector('#wlC'), ctx = c.getContext('2d');
+        const render = () => {
+          const plat = root.querySelector('#wlPlat').value;
+          const id = root.querySelector('#wlId').value.trim();
+          const msg = encodeURIComponent(root.querySelector('#wlMsg').value.trim());
+          let link = '';
+          if (plat === 'line') {
+            const clean = id.replace(/^@/, '');
+            link = `https://line.me/R/oaMessage/@${encodeURIComponent(clean)}/?${msg}`;
+          } else {
+            let phone = id.replace(/\D/g, '');
+            if (phone.startsWith('0')) phone = '66' + phone.slice(1);
+            link = `https://wa.me/${phone}?text=${msg}`;
+          }
+          root.querySelector('#wlOut').value = link;
+          const qr = window.qrcode(0, 'M'); qr.addData(link); qr.make();
+          const n = qr.getModuleCount(), sz = 210 / n;
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 210, 210); ctx.fillStyle = '#0d9488';
+          for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (qr.isDark(r, col)) ctx.fillRect(col * sz, r * sz, Math.ceil(sz), Math.ceil(sz));
+        };
+        ['#wlPlat', '#wlId', '#wlMsg'].forEach(s => root.querySelector(s).oninput = render);
+        root.querySelector('#wlCopy').onclick = () => copyToClipboard(root.querySelector('#wlOut').value, 'คัดลอกลิงก์แชทแล้ว!');
+        root.querySelector('#wlDl').onclick = () => triggerDownload(c.toDataURL('image/png'), 'chat_qr.png');
+        render();
+      },
+
+      'thai-romanizer': (root) => {
+        const consMap = { ก: 'k', ข: 'kh', ฃ: 'kh', ค: 'kh', ฅ: 'kh', ฆ: 'kh', ง: 'ng', จ: 'ch', ฉ: 'ch', ช: 'ch', ซ: 's', ฌ: 'ch', ญ: 'y', ฎ: 'd', ฏ: 't', ฐ: 'th', ฑ: 'th', ฒ: 'th', ณ: 'n', ด: 'd', ต: 't', ถ: 'th', ท: 'th', ธ: 'th', น: 'n', บ: 'b', ป: 'p', ผ: 'ph', ฝ: 'f', พ: 'ph', ฟ: 'f', ภ: 'ph', ม: 'm', ย: 'y', ร: 'r', ล: 'l', ว: 'w', ศ: 's', ษ: 's', ส: 's', ห: 'h', ฬ: 'l', อ: '', ฮ: 'h' };
+        const vowelMap = { 'ะ': 'a', 'ั': 'a', 'า': 'a', 'ิ': 'i', 'ี': 'i', 'ึ': 'ue', 'ื': 'ue', 'ุ': 'u', 'ู': 'u', 'เ': 'e', 'แ': 'ae', 'โ': 'o', 'ใ': 'ai', 'ไ': 'ai', 'ำ': 'am', 'ฤ': 'rue' };
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field"><label>พิมพ์ชื่อ-นามสกุลภาษาไทย</label><input type="text" id="trmIn" class="input" value="สมชาย ใจดี"></div>
+            <button type="button" class="btn btn-primary" id="trmRun">🔤 ถอดเสียงภาษาอังกฤษ</button>
+            <button type="button" class="btn btn-secondary" id="trmCopy">📋 คัดลอก</button>
+          </div>
+          <input type="text" id="trmOut" class="input" readonly>
+        `;
+        const run = () => {
+          const words = root.querySelector('#trmIn').value.trim().split(/\s+/);
+          const converted = words.map(w => {
+            let out = '';
+            for (const ch of w) {
+              if (consMap[ch] !== undefined) out += consMap[ch];
+              else if (vowelMap[ch] !== undefined) out += vowelMap[ch];
+              else if (/[a-zA-Z0-9-]/.test(ch)) out += ch;
+            }
+            return out ? out[0].toUpperCase() + out.slice(1) : '';
+          }).filter(Boolean).join(' ');
+          root.querySelector('#trmOut').value = converted;
+        };
+        root.querySelector('#trmRun').onclick = run;
+        root.querySelector('#trmIn').oninput = run;
+        root.querySelector('#trmCopy').onclick = () => copyToClipboard(root.querySelector('#trmOut').value, 'คัดลอกชื่อภาษาอังกฤษแล้ว!');
+        run();
+      },
+
+      'slug-url-cleaner': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field"><label>หัวข้อบทความ / ชื่อไฟล์ต้นฉบับ</label><input type="text" id="slgIn" class="input" value="สรุปงานประชุมประจำปี 2026 (ฉบับสมบูรณ์)!.pdf"></div>
+            <button type="button" class="btn btn-secondary" id="slgCopy">📋 คัดลอก</button>
+          </div>
+          <input type="text" id="slgOut" class="input" readonly>
+        `;
+        const upd = () => {
+          const raw = root.querySelector('#slgIn').value.trim().toLowerCase();
+          const cleaned = raw.replace(/[^\w\u0E00-\u0E7F.-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+          root.querySelector('#slgOut').value = cleaned;
+        };
+        root.querySelector('#slgIn').oninput = upd;
+        root.querySelector('#slgCopy').onclick = () => copyToClipboard(root.querySelector('#slgOut').value, 'คัดลอก Slug แล้ว!');
+        upd();
+      },
+
+      'shift-roster-gen': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field" style="flex:2;"><label>รายชื่อพนักงาน (คั่นด้วยจุลภาค ,)</label><input type="text" id="srStaff" class="input" value="สมชาย, สมหญิง, วิชัย, นภา, กิตติ, ปวีณา"></div>
+            <div class="field" style="max-width:140px;"><label>จำนวนวัน</label><input type="number" id="srDays" class="input" value="7" min="1" max="31"></div>
+            <button type="button" class="btn btn-primary" id="srGen">🗓️ สร้างตารางเวร</button>
+            <button type="button" class="btn btn-secondary" id="srCsv" disabled>📥 โหลด (.CSV)</button>
+          </div>
+          <div id="srTable" class="table-wrap"></div>
+        `;
+        let rowsData = [];
+        root.querySelector('#srGen').onclick = () => {
+          const staff = root.querySelector('#srStaff').value.split(',').map(s => s.trim()).filter(Boolean);
+          if (staff.length < 2) return notify('กรุณากรอกรายชื่ออย่างน้อย 2 คน', 'error');
+          const days = Math.min(31, Math.max(1, parseInt(root.querySelector('#srDays').value, 10) || 7));
+          rowsData = [];
+          for (let d = 0; d < days; d++) {
+            const m = staff[(d * 3) % staff.length];
+            const a = staff[(d * 3 + 1) % staff.length];
+            const n = staff[(d * 3 + 2) % staff.length];
+            rowsData.push({ day: `วันที่ ${d + 1}`, morning: m, afternoon: a, night: n });
+          }
+          root.querySelector('#srTable').innerHTML = `<table><thead><tr><th>วัน</th><th>กะเช้า (08:00-16:00)</th><th>กะบ่าย (16:00-24:00)</th><th>กะดึก (00:00-08:00)</th></tr></thead><tbody>${rowsData.map(r => `<tr><td><b>${r.day}</b></td><td>${escapeHtml(r.morning)}</td><td>${escapeHtml(r.afternoon)}</td><td>${escapeHtml(r.night)}</td></tr>`).join('')}</tbody></table>`;
+          root.querySelector('#srCsv').disabled = false;
+        };
+        root.querySelector('#srCsv').onclick = () => {
+          const csv = ['วัน,กะเช้า,กะบ่าย,กะดึก', ...rowsData.map(r => `"${r.day}","${r.morning}","${r.afternoon}","${r.night}"`)].join('\n');
+          downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }), 'shift_roster.csv');
+        };
+        root.querySelector('#srGen').click();
+      },
+
+      'kanban-board-mini': (root) => {
+        const KB_KEY = 'my_tools_kanban_v1';
+        const loadKb = () => { try { return JSON.parse(safeStorageGet(KB_KEY, '[]')) || []; } catch (_) { return []; } };
+        const saveKb = (d) => safeStorageSet(KB_KEY, JSON.stringify(d));
+        root.innerHTML = `
+          <div class="controls-row">
+            <input type="text" id="kbIn" class="input" placeholder="ชื่องานใหม่...">
+            <button type="button" class="btn btn-primary" id="kbAdd">➕ เพิ่มการ์ดงาน</button>
+          </div>
+          <div id="kbGrid" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px;"></div>
+        `;
+        const cols = [
+          { id: 'todo', title: '📌 รอดำเนินการ' },
+          { id: 'doing', title: '⚙️ กำลังดำเนินการ' },
+          { id: 'done', title: '✅ เสร็จสิ้น' }
+        ];
+        const render = () => {
+          const items = loadKb();
+          const grid = root.querySelector('#kbGrid');
+          grid.innerHTML = cols.map(c => {
+            const list = items.filter(it => it.status === c.id);
+            return `<div class="ld-col"><div class="ld-title">${c.title} (${list.length})</div>${list.map(it => `<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:13px;"><div style="font-weight:700;margin-bottom:6px;">${escapeHtml(it.title)}</div><div style="display:flex;gap:4px;flex-wrap:wrap;">${cols.filter(x => x.id !== c.id).map(nx => `<button type="button" class="btn btn-secondary" data-kb-mv="${it.id}:${nx.id}" style="padding:2px 7px;font-size:11px;">→ ${nx.title.split(' ')[1]}</button>`).join('')}<button type="button" class="btn btn-danger" data-kb-del="${it.id}" style="padding:2px 7px;font-size:11px;">ลบ</button></div></div>`).join('')}</div>`;
+          }).join('');
+          grid.querySelectorAll('[data-kb-mv]').forEach(b => b.onclick = () => {
+            const [id, st] = b.dataset.kbMv.split(':');
+            const next = loadKb().map(it => String(it.id) === id ? { ...it, status: st } : it);
+            saveKb(next); render();
+          });
+          grid.querySelectorAll('[data-kb-del]').forEach(b => b.onclick = () => {
+            saveKb(loadKb().filter(it => String(it.id) !== b.dataset.kbDel)); render();
+          });
+        };
+        root.querySelector('#kbAdd').onclick = () => {
+          const v = root.querySelector('#kbIn').value.trim();
+          if (!v) return;
+          const next = loadKb();
+          next.push({ id: Date.now(), title: v, status: 'todo' });
+          saveKb(next);
+          root.querySelector('#kbIn').value = '';
+          render();
+        };
+        render();
+      },
+
+      'hash-checksum-tool': (root) => {
+        root.innerHTML = `
+          <textarea id="hsTxt" class="textarea" placeholder="พิมพ์ข้อความ หรือเลือกไฟล์ด้านล่างเพื่อสร้างค่าแฮช SHA-256..."></textarea>
+          <div class="controls-row" style="margin-top:10px;">
+            <input type="file" id="hsFile" class="input" style="max-width:300px; padding:7px;">
+            <button type="button" class="btn btn-primary" id="hsRun">🛡️ คำนวณ SHA-256</button>
+            <button type="button" class="btn btn-secondary" id="hsCopy">📋 คัดลอก Hash</button>
+          </div>
+          <input type="text" id="hsOut" class="input" style="font-family:monospace;" readonly>
+        `;
+        const toHex = buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        root.querySelector('#hsRun').onclick = async () => {
+          const f = root.querySelector('#hsFile').files?.[0];
+          const data = f ? await f.arrayBuffer() : new TextEncoder().encode(root.querySelector('#hsTxt').value);
+          const digest = await crypto.subtle.digest('SHA-256', data);
+          root.querySelector('#hsOut').value = toHex(digest);
+          notify('คำนวณค่าแฮช SHA-256 เรียบร้อย!');
+        };
+        root.querySelector('#hsCopy').onclick = () => copyToClipboard(root.querySelector('#hsOut').value, 'คัดลอกค่าแฮช SHA-256 แล้ว!');
+      },
+
+      'dialogue-formatter': (root) => {
+        root.innerHTML = `
+          <textarea id="dfIn" class="textarea" style="min-height:150px;" placeholder='วางบทสนทนา เช่น "เจ้าจะไปที่ไหน" เขาถามด้วยความสงสัย "ข้าจะไปเมืองหลวง" นางตอบ'></textarea>
+          <div class="controls-row" style="margin-top:10px;">
+            <button type="button" class="btn btn-primary" id="dfRun">✨ จัดเครื่องหมาย “...” และแยกย่อหน้า</button>
+            <button type="button" class="btn btn-secondary" id="dfCopy">📋 คัดลอก</button>
+          </div>
+          <textarea id="dfOut" class="textarea" style="min-height:150px;" readonly></textarea>
+        `;
+        root.querySelector('#dfRun').onclick = () => {
+          let t = root.querySelector('#dfIn').value.trim();
+          t = t.replace(/"([^"]+)"/g, '“$1”').replace(/”\s+“/g, '”\n\n        “');
+          root.querySelector('#dfOut').value = t;
+        };
+        root.querySelector('#dfCopy').onclick = () => copyToClipboard(root.querySelector('#dfOut').value, 'คัดลอกบทสนทนาที่จัดรูปแบบแล้ว!');
+      },
+
+      'royalty-calc': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field"><label>ราคาขายปก E-Book (บาท)</label><input type="number" id="rcPrice" class="input" value="199"></div>
+            <div class="field"><label>จำนวนยอดขาย (เล่ม)</label><input type="number" id="rcQty" class="input" value="250"></div>
+            <div class="field"><label>ส่วนแบ่งนักเขียน (%)</label><input type="number" id="rcShare" class="input" value="70" min="1" max="100"></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-val" id="rcGross">49,750 บ.</div><div class="stat-lbl">ยอดขายรวม</div></div>
+            <div class="stat-card"><div class="stat-val" id="rcRoyalty" style="color:var(--success);">34,825 บ.</div><div class="stat-lbl">ส่วนแบ่งนักเขียนก่อนภาษี</div></div>
+            <div class="stat-card"><div class="stat-val" id="rcNet">33,780 บ.</div><div class="stat-lbl">รับสุทธิ (หลังหัก ณ ที่จ่าย 3%)</div></div>
+          </div>
+        `;
+        const calc = () => {
+          const p = parseFloat(root.querySelector('#rcPrice').value) || 0;
+          const q = parseFloat(root.querySelector('#rcQty').value) || 0;
+          const s = (parseFloat(root.querySelector('#rcShare').value) || 0) / 100;
+          const gross = p * q;
+          const roy = gross * s;
+          root.querySelector('#rcGross').textContent = Math.round(gross).toLocaleString() + ' บ.';
+          root.querySelector('#rcRoyalty').textContent = Math.round(roy).toLocaleString() + ' บ.';
+          root.querySelector('#rcNet').textContent = Math.round(roy * 0.97).toLocaleString() + ' บ.';
+        };
+        ['#rcPrice', '#rcQty', '#rcShare'].forEach(sel => root.querySelector(sel).oninput = calc);
+        calc();
+      },
+
+      'installment-compare': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field"><label>ราคาสินค้า (บาท)</label><input type="number" id="icmPrice" class="input" value="30000"></div>
+            <div class="field"><label>ส่วนลดเมื่อจ่ายเงินสด (%)</label><input type="number" id="icmCashDisc" class="input" value="5" step="0.5"></div>
+            <div class="field"><label>ดอกเบี้ยผ่อนต่อเดือน (%)</label><input type="number" id="icmRate" class="input" value="0.74" step="0.01"></div>
+            <div class="field"><label>จำนวนเดือนที่ผ่อน</label><input type="number" id="icmMonths" class="input" value="10" min="1"></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-val" id="icmCash" style="color:var(--success);">28,500 บ.</div><div class="stat-lbl">จ่ายสดสุทธิ</div></div>
+            <div class="stat-card"><div class="stat-val" id="icmZero">3,000 บ./ด.</div><div class="stat-lbl">ผ่อน 0% (รวม 30,000 บ.)</div></div>
+            <div class="stat-card"><div class="stat-val" id="icmInt" style="color:var(--danger);">3,222 บ./ด.</div><div class="stat-lbl">ผ่อนมีดอกเบี้ย</div></div>
+          </div>
+        `;
+        const calc = () => {
+          const p = parseFloat(root.querySelector('#icmPrice').value) || 0;
+          const d = (parseFloat(root.querySelector('#icmCashDisc').value) || 0) / 100;
+          const r = (parseFloat(root.querySelector('#icmRate').value) || 0) / 100;
+          const m = Math.max(1, parseInt(root.querySelector('#icmMonths').value, 10) || 10);
+          const cashNet = p * (1 - d);
+          const intTotal = p + (p * r * m);
+          root.querySelector('#icmCash').textContent = Math.round(cashNet).toLocaleString() + ' บ.';
+          root.querySelector('#icmZero').textContent = `${Math.round(p / m).toLocaleString()} บ./ด. (รวม ${Math.round(p).toLocaleString()})`;
+          root.querySelector('#icmInt').textContent = `${Math.round(intTotal / m).toLocaleString()} บ./ด. (รวม ${Math.round(intTotal).toLocaleString()})`;
+        };
+        ['#icmPrice', '#icmCashDisc', '#icmRate', '#icmMonths'].forEach(sel => root.querySelector(sel).oninput = calc);
+        calc();
+      },
+
+      'petty-cash-log': (root) => {
+        const PC_KEY = 'my_tools_petty_cash_v1';
+        const loadPc = () => { try { return JSON.parse(safeStorageGet(PC_KEY, '[]')) || []; } catch (_) { return []; } };
+        const savePc = (d) => safeStorageSet(PC_KEY, JSON.stringify(d));
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field" style="max-width:150px;"><label>ประเภท</label><select id="pclType" class="select"><option value="in">รายรับ (+)</option><option value="out" selected>รายจ่าย (-)</option></select></div>
+            <div class="field" style="flex:2;"><label>รายการ</label><input type="text" id="pclDesc" class="input" placeholder="เช่น ค่าส่งเอกสารแมสเซนเจอร์"></div>
+            <div class="field" style="max-width:150px;"><label>จำนวนเงิน (บาท)</label><input type="number" id="pclAmt" class="input" value="150" step="any"></div>
+            <button type="button" class="btn btn-primary" id="pclAdd">➕ บันทึก</button>
+            <button type="button" class="btn btn-secondary" id="pclCsv">📥 โหลด (.CSV)</button>
+          </div>
+          <div id="pclSummary" style="font-weight:800; color:var(--brand-dark); margin-bottom:8px;"></div>
+          <div id="pclTable" class="table-wrap"></div>
+        `;
+        const render = () => {
+          const list = loadPc();
+          let bal = 0;
+          const rows = list.map((it, idx) => {
+            bal += it.type === 'in' ? it.amt : -it.amt;
+            return `<tr><td>${escapeHtml(it.date)}</td><td>${escapeHtml(it.desc)}</td><td style="color:${it.type === 'in' ? 'var(--success)' : 'var(--danger)'};font-weight:700;">${it.type === 'in' ? '+' : '-'}${it.amt.toLocaleString()}</td><td><b>${bal.toLocaleString()}</b></td><td><button type="button" class="btn btn-danger" data-pcl-del="${idx}" style="padding:2px 7px;font-size:11px;">ลบ</button></td></tr>`;
+          });
+          root.querySelector('#pclSummary').textContent = `ยอดเงินสดย่อยคงเหลือสุทธิ: ${bal.toLocaleString('en-US', { minimumFractionDigits: 2 })} บาท`;
+          root.querySelector('#pclTable').innerHTML = `<table><thead><tr><th>วันที่</th><th>รายการ</th><th>จำนวนเงิน</th><th>คงเหลือ</th><th>จัดการ</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+          root.querySelectorAll('[data-pcl-del]').forEach(b => b.onclick = () => {
+            const next = loadPc().filter((_, i) => i !== Number(b.dataset.pclDel));
+            savePc(next); render();
+          });
+        };
+        root.querySelector('#pclAdd').onclick = () => {
+          const desc = root.querySelector('#pclDesc').value.trim();
+          const amt = parseFloat(root.querySelector('#pclAmt').value) || 0;
+          if (!desc || amt <= 0) return notify('กรุณากรอกรายการและจำนวนเงิน', 'error');
+          const next = loadPc();
+          next.push({ date: new Date().toLocaleDateString('th-TH'), type: root.querySelector('#pclType').value, desc, amt });
+          savePc(next);
+          root.querySelector('#pclDesc').value = '';
+          render();
+        };
+        root.querySelector('#pclCsv').onclick = () => {
+          const list = loadPc();
+          const csv = ['วันที่,ประเภท,รายการ,จำนวนเงิน', ...list.map(i => `"${i.date}","${i.type === 'in' ? 'รายรับ' : 'รายจ่าย'}","${i.desc.replace(/"/g, '""')}",${i.amt}`)].join('\n');
+          downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }), 'petty_cash.csv');
+        };
+        render();
+      },
+
+      'currency-converter': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field"><label>จำนวนเงินตั้งต้น</label><input type="number" id="ccAmt" class="input" value="1000" step="any"></div>
+            <div class="field" style="max-width:180px;"><label>สกุลเงินต้นทาง</label><select id="ccFrom" class="select"><option value="THB">บาทไทย (THB)</option><option value="USD">ดอลลาร์สหรัฐ (USD)</option><option value="JPY">เยนญี่ปุ่น (JPY)</option><option value="CNY">หยวนจีน (CNY)</option><option value="EUR">ยูโร (EUR)</option></select></div>
+          </div>
+          <div id="ccGrid" class="stat-grid"></div>
+        `;
+        const ratesToThb = { THB: 1, USD: 34.5, JPY: 0.23, CNY: 4.8, EUR: 37.2 };
+        const names = { THB: 'บาทไทย (THB)', USD: 'ดอลลาร์สหรัฐ (USD)', JPY: 'เยนญี่ปุ่น (JPY)', CNY: 'หยวนจีน (CNY)', EUR: 'ยูโร (EUR)' };
+        const calc = () => {
+          const amt = parseFloat(root.querySelector('#ccAmt').value) || 0;
+          const from = root.querySelector('#ccFrom').value;
+          const inThb = amt * ratesToThb[from];
+          root.querySelector('#ccGrid').innerHTML = Object.entries(ratesToThb).map(([code, r]) => {
+            const val = inThb / r;
+            return `<div class="stat-card"><div class="stat-val" style="font-size:19px;">${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div><div class="stat-lbl">${names[code]}</div></div>`;
+          }).join('');
+        };
+        ['#ccAmt', '#ccFrom'].forEach(s => root.querySelector(s).oninput = calc);
+        calc();
+      },
+
+      'compound-interest': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field"><label>เงินออมเริ่มต้น (บาท)</label><input type="number" id="ciInit" class="input" value="50000"></div>
+            <div class="field"><label>ออมเพิ่มต่อเดือน (บาท)</label><input type="number" id="ciMonth" class="input" value="5000"></div>
+            <div class="field"><label>ผลตอบแทนต่อปี (%)</label><input type="number" id="ciRate" class="input" value="5" step="0.1"></div>
+            <div class="field"><label>ระยะเวลา (ปี)</label><input type="number" id="ciYears" class="input" value="10" min="1" max="50"></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-val" id="ciPrincipal">650,000 บ.</div><div class="stat-lbl">เงินต้นสะสมรวม</div></div>
+            <div class="stat-card"><div class="stat-val" id="ciGain" style="color:var(--brand-dark);">182,450 บ.</div><div class="stat-lbl">ดอกเบี้ย/ผลตอบแทนรวม</div></div>
+            <div class="stat-card"><div class="stat-val" id="ciFuture" style="color:var(--success);">832,450 บ.</div><div class="stat-lbl">มูลค่ารวมในอนาคต</div></div>
+          </div>
+        `;
+        const calc = () => {
+          const init = parseFloat(root.querySelector('#ciInit').value) || 0;
+          const m = parseFloat(root.querySelector('#ciMonth').value) || 0;
+          const r = (parseFloat(root.querySelector('#ciRate').value) || 0) / 100 / 12;
+          const yrs = Math.max(1, parseInt(root.querySelector('#ciYears').value, 10) || 10);
+          const months = yrs * 12;
+          let bal = init;
+          for (let i = 0; i < months; i++) bal = (bal + m) * (1 + r);
+          const principal = init + m * months;
+          root.querySelector('#ciPrincipal').textContent = Math.round(principal).toLocaleString() + ' บ.';
+          root.querySelector('#ciGain').textContent = Math.round(bal - principal).toLocaleString() + ' บ.';
+          root.querySelector('#ciFuture').textContent = Math.round(bal).toLocaleString() + ' บ.';
+        };
+        ['#ciInit', '#ciMonth', '#ciRate', '#ciYears'].forEach(s => root.querySelector(s).oninput = calc);
+        calc();
       }
     };
 
@@ -7629,6 +8039,48 @@ https://example.com/item-2
     renderQuickAccess();
     renderDirectory();
     syncTotalToolBadges();
+
+    // PWA Manifest & Install Prompt Setup
+    let deferredInstallPrompt = null;
+    const pwaInstallBtn = document.getElementById('pwaInstallBtn');
+    try {
+      const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230d9488'/%3E%3Ctext x='256' y='345' font-size='280' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E";
+      const manifestObj = {
+        name: 'My Working Tools Ultimate',
+        short_name: 'WorkingTools',
+        start_url: '.',
+        display: 'standalone',
+        background_color: '#f5f7fc',
+        theme_color: '#0d9488',
+        icons: [{ src: iconSvg, sizes: '512x512', type: 'image/svg+xml' }]
+      };
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' }));
+      document.head.appendChild(manifestLink);
+    } catch (_) {}
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    if (pwaInstallBtn) {
+      pwaInstallBtn.onclick = async () => {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          return;
+        }
+        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        notify(
+          isIOS
+            ? 'บน iPhone/iPad: กดปุ่ม "แชร์ (Share)" ด้านล่าง แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"'
+            : 'เปิดไฟล์ผ่าน HTTPS (เช่น GitHub Pages) แล้วกดไอคอนติดตั้งแอปที่แถบ URL ของเบราว์เซอร์ได้เลยครับ'
+        );
+      };
+    }
   </script>
 </body>
 </html>
