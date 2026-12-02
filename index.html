@@ -16,6 +16,7 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <style>
     :root {
@@ -94,7 +95,6 @@
 
     .topbar-right { display: flex; align-items: center; gap: 12px; }
 
-    /* ปุ่มเปิดเมนู Pop-up บน Topbar */
     .menu-popup-btn {
       display: inline-flex;
       align-items: center;
@@ -113,7 +113,6 @@
     }
     .menu-popup-btn:hover { background: var(--brand-dark); transform: translateY(-1px); }
 
-    /* ฉากหลัง Pop-up Overlay */
     .popup-overlay {
       position: fixed;
       inset: 0;
@@ -127,7 +126,6 @@
     }
     .popup-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
 
-    /* กล่องเนื้อหา Pop-up */
     .popup-box {
       background: var(--surface);
       border: 1.5px solid var(--border);
@@ -330,11 +328,11 @@
       <button type="button" class="brand" id="homeLogoBtn">
         <span class="brand-logo">U</span>
         <span class="brand-name">My Working Tools <span style="font-size: 14px; font-weight: 500;">Ultimate</span></span>
-        <span class="brand-badge">81 Tools Ready</span>
+        <span class="brand-badge">96 Tools Ready</span>
       </button>
       <div class="topbar-right">
         <button type="button" class="btn btn-secondary" id="themeToggleBtn" style="padding: 7px 12px; border-radius: 999px; font-size: 13px;" title="สลับโหมดกลางคืน / สว่าง">🌙 โหมดมืด</button>
-        <button type="button" class="menu-popup-btn" id="openMenuPopupBtn">☰ เมนูเครื่องมือทั้งหมด (81)</button>
+        <button type="button" class="menu-popup-btn" id="openMenuPopupBtn">☰ เมนูเครื่องมือทั้งหมด (96)</button>
         <div style="font-size: 12.5px; font-weight: 700; color: var(--muted);">APW.Gasie &copy; 2026</div>
       </div>
     </div>
@@ -440,6 +438,36 @@
       const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
       const i = Math.floor(Math.log(bytes) / Math.log(k));
       return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function createFileSizeNotice(containerEl, files, kind = 'video') {
+      if (!containerEl) return;
+      const list = Array.from(files || []).filter(Boolean);
+      if (!list.length) {
+        containerEl.innerHTML = '';
+        return;
+      }
+      const totalBytes = list.reduce((sum, f) => sum + (f.size || 0), 0);
+      const warnThreshold = kind === 'video' ? 120 * 1024 * 1024 : 50 * 1024 * 1024;
+      const isLarge = totalBytes >= warnThreshold;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+      const summaryText = list.length === 1
+        ? `ไฟล์ที่เลือก: ${list[0].name} (${formatBytes(list[0].size)})`
+        : `เลือกแล้ว ${list.length} ไฟล์ • ขนาดรวม: ${formatBytes(totalBytes)}`;
+
+      let extraWarn = '';
+      if (isLarge) {
+        extraWarn = ` — ⚠️ ไฟล์ค่อนข้างใหญ่${isMobile ? ' (บนมือถือ/แท็บเล็ตหน่วยความจำมีจำกัด อาจเรนเดอร์ช้าหรือค้างได้)' : ' อาจใช้เวลาและหน่วยความจำในการประมวลผลมากขึ้น'}`;
+      } else if (isMobile && kind === 'video') {
+        extraWarn = ' — 💡 แนะนำให้ใช้คลิปสั้นหรือความละเอียดพอเหมาะบนอุปกรณ์พกพา';
+      }
+
+      containerEl.innerHTML = `
+        <div style="padding:9px 13px; border-radius:10px; font-size:12.5px; font-weight:700; margin-bottom:12px; border:1px solid ${isLarge ? '#f59e0b' : 'var(--border-hover)'}; background:${isLarge ? '#fef3c7' : 'var(--brand-soft)'}; color:${isLarge ? '#92400e' : 'var(--brand-dark)'};">
+          📦 ${escapeHtml(summaryText + extraWarn)}
+        </div>
+      `;
     }
 
     let activeCleanup = null;
@@ -772,11 +800,11 @@
       {
         title: 'ลิงก์ & QR Code',
         tools: [
-          { id: 'qr-generator', name: 'สร้าง & ปรับแต่ง QR Code', desc: 'สร้าง QR Code ปรับสีพื้นหลัง-ลวดลาย และดาวน์โหลด PNG', icon: 'qrCode' },
+          { id: 'qr-generator', name: 'สร้าง & ปรับแต่ง QR Code', desc: 'สร้าง QR Code ปรับสีพื้นหลัง-ลวดลาย ระดับ EC และฝังโลโก้', icon: 'qrCode' },
           { id: 'qr-scanner', name: 'สแกน QR Code & โค้ดฝัง Google Sites', desc: 'อัปโหลดรูปภาพหรือใช้กล้องสแกน QR และสร้าง Embed Code ทันที', icon: 'eye' },
-          { id: 'short-link', name: 'ย่อลิงก์ & QR Code ในตัว', desc: 'ย่อ URL ยาวผ่านบริการ is.gd / TinyURL พร้อม QR Code อัตโนมัติ', icon: 'shortLink' },
+          { id: 'short-link', name: 'ย่อลิงก์ & QR Code ในตัว', desc: 'ย่อ URL ยาวผ่านบริการ TinyURL พร้อม QR Code อัตโนมัติ', icon: 'shortLink' },
           { id: 'qr-vcard-wifi', name: 'สร้าง QR นามบัตร (vCard) & Wi-Fi', desc: 'สร้าง QR สแกนบันทึกรายชื่อติดต่อหรือเชื่อมต่อ Wi-Fi ทันที', icon: 'qrCode' },
-          { id: 'qr-batch-gen', name: 'สร้าง QR Code แบบชุดทีละหลายรายการ (.ZIP)', desc: 'ป้อนข้อความหรือลิงก์หลายบรรทัดเพื่อสร้างรูป QR Code และดาวน์โหลดเป็น ZIP', desc: 'qrCode' }
+          { id: 'qr-batch-gen', name: 'สร้าง QR Code แบบชุดทีละหลายรายการ (.ZIP)', desc: 'ป้อนข้อความหรือลิงก์หลายบรรทัดเพื่อสร้างรูป QR Code และดาวน์โหลดเป็น ZIP', icon: 'qrCode' }
         ]
       },
       {
@@ -790,7 +818,7 @@
           { id: 'plagiarism-checker', name: 'ตรวจความซ้ำซ้อนเนื้อหา', desc: 'เปรียบเทียบข้อความ 2 ชุดและคำนวณเปอร์เซ็นต์ความคล้ายคลึง (Jaccard/N-gram)', icon: 'eye' },
           { id: 'language-practice', name: 'ฝึกพูดและมินิเกมคำศัพท์', desc: 'ฝึกออกเสียงด้วย Speech Recognition และเกมทายคำศัพท์ 4 ตัวเลือก', icon: 'language' },
           { id: 'tts-audio', name: 'สร้างคลิปเสียง & เล่นไฟล์เสียง', desc: 'อ่านออกเสียงข้อความด้วย Web Speech API และเล่นไฟล์เสียงส่วนตัว', icon: 'wordCount' },
-          { id: 'ai-prompt-builder', name: 'ผู้ช่วยคิดคำสั่ง AI (AI Prompt Builder)', desc: 'ประกอบโครงสร้าง Prompt ระดับโปรพร้อมตัวเลือกสไตล์และภาษา', icon: 'pencil' },
+          { id: 'ai-prompt-builder', name: 'ผู้ช่วยคิดคำสั่ง AI (AI Prompt Builder)', desc: 'ประกอบโครงสร้าง Prompt ระดับโปรพร้อมเทมเพลตและดาวน์โหลด TXT', icon: 'pencil' },
           { id: 'word-count', name: 'นับคำ / ตัวอักษร', desc: 'นับคำภาษาไทย (Intl.Segmenter) อังกฤษ ตัวอักษร และเวลาอ่าน', icon: 'wordCount' },
           { id: 'img-ocr', name: 'แปลงรูปภาพเป็นข้อความ (OCR)', desc: 'สแกนดึงตัวอักษรภาษาไทยและอังกฤษจากรูปภาพด้วย Tesseract.js', icon: 'language' },
           { id: 'thai-num-formatter', name: 'แปลงเลขไทย ↔ เลขอารบิก & จัดเว้นวรรค', desc: 'แปลงเลขไทย-อารบิกได้สองทาง พร้อมจัดช่องว่างระหว่างคำไทยกับตัวเลข/อังกฤษ', icon: 'language' },
@@ -804,7 +832,7 @@
         tools: [
           { id: 'office-formula-finder', name: 'คลังค้นหาสูตร MS Office & Excel', desc: 'ค้นหาสูตร Excel ยอดนิยมพร้อมตัวอย่างและปุ่มคัดลอก', icon: 'pencil' },
           { id: 'date-calc-pro', name: 'เครื่องคำนวณอายุ & วันทำงาน PRO', desc: 'คำนวณอายุเป๊ะและนับวันทำงานสุทธิโดยหักวันหยุดสุดสัปดาห์/นักขัตฤกษ์', icon: 'wordCount' },
-          { id: 'pomodoro-timer', name: 'จับเวลาโฟกัส & เช็กลิสต์ (Pomodoro)', desc: 'ตัวจับเวลาโฟกัส 25/5 นาที พร้อมรายการ To-do List', icon: 'eye' },
+          { id: 'pomodoro-timer', name: 'จับเวลาโฟกัส & เช็กลิสต์ (Pomodoro)', desc: 'ตัวจับเวลาโฟกัส 25/5 นาที ตั้งเวลาเองได้ พร้อมรายการ To-do List', icon: 'eye' },
           { id: 'meeting-notes', name: 'สรุปรายงานประชุมด่วน', desc: 'แบบฟอร์มบันทึกการประชุม ผู้เข้าร่วม มติ และดาวน์โหลดเอกสาร', icon: 'pencil' },
           { id: 'pr-creator', name: 'สร้างข้อความ & ออกแบบข่าว PR', desc: 'สร้างแคปชันประชาสัมพันธ์และประกาศแจ้งลูกบ้าน/องค์กร', icon: 'pencil' },
           { id: 'password-gen', name: 'สุ่มรหัสผ่าน', desc: 'สร้างรหัสผ่านความปลอดภัยสูงด้วย Web Crypto API', icon: 'password' },
@@ -817,7 +845,11 @@
           { id: 'meeting-summary', name: 'สรุปรายงานประชุม & คลิป/สคริปต์ (PRO)', desc: 'อัปโหลดไฟล์สคริปต์/ซับไตเติลหรือไฟล์เสียง/คลิปเพื่อสกัดประเด็น มติ และ Action Items', icon: 'wordCount' },
           { id: 'csv-table-converter', name: 'แปลง CSV เป็นตาราง & Markdown / TSV', desc: 'แสดงพรีวิวตารางจาก CSV และคัดลอกเป็น Markdown Table หรือ TSV สำหรับชีต', icon: 'convertImg' },
           { id: 'unit-converter-pro', name: 'แปลงหน่วยความยาว น้ำหนัก & ขนาดไฟล์', desc: 'แปลงหน่วย ซม./นิ้ว/เมตร/ฟุต, กก./ปอนด์ และ KB/MB/GB แบบเรียลไทม์', icon: 'settings' },
-          { id: 'schedule-planner', name: 'ตารางนัดหมาย & กำหนดการส่งงาน', desc: 'จัดรายการนัดหมาย/ส่งงาน กำหนดวันเวลาและผู้รับผิดชอบ แล้วส่งออก .TXT หรือ .CSV', icon: 'organizePdf' }
+          { id: 'schedule-planner', name: 'ตารางนัดหมาย & กำหนดการส่งงาน', desc: 'จัดรายการนัดหมาย/ส่งงาน กำหนดวันเวลาและผู้รับผิดชอบ แล้วส่งออก .TXT หรือ .CSV', icon: 'organizePdf' },
+          { id: 'checklist-sop-builder', name: 'เช็กลิสต์เปิด-ปิดงาน & คู่มือ SOP', desc: 'สร้างเช็กลิสต์ขั้นตอนการทำงานประจำวัน/ประจำเดือน กดติ๊กความคืบหน้า และส่งออก .TXT', icon: 'wordCount' },
+          { id: 'split-bill-calc', name: 'คำนวณหารค่าใช้จ่าย & ค่าเลี้ยงรับรอง', desc: 'คำนวณหารค่าอาหาร/ค่าใช้จ่ายร่วมกัน รองรับทิป/ค่าบริการ และสรุปยอดต่อคน', icon: 'money' },
+          { id: 'contract-expiry-alert', name: 'เช็กวันหมดอายุสัญญา & เอกสารสำคัญ', desc: 'คำนวณจำนวนวันที่เหลือจนถึงวันหมดอายุสัญญา/ใบอนุญาต/ประกัน และแจ้งเตือนล่วงหน้า', icon: 'wordCount' },
+          { id: 'text-diff-compare', name: 'เปรียบเทียบข้อความ 2 ฉบับ (Text Diff)', desc: 'เปรียบเทียบข้อความต้นฉบับกับฉบับแก้ไขทีละบรรทัด เพื่อดูจุดที่เพิ่ม ลบ หรือเปลี่ยนแปลง', icon: 'eye' }
         ]
       },
       {
@@ -830,7 +862,7 @@
           { id: 'timeline-outliner', name: 'แผนผังเส้นเรื่อง & ลำดับเหตุการณ์ (Timeline)', desc: 'วางโครงสร้างองก์เรื่อง ลำดับเหตุการณ์ และส่งออกโครงเรื่อง', icon: 'organizePdf' },
           { id: 'phrase-bank', name: 'คลังประโยคบรรยาย & บรรยากาศ', desc: 'คลังประโยคพรรณนาอารมณ์ ฉากต่อสู้ ธรรมชาติ และความรัก', icon: 'language' },
           { id: 'novel-writer', name: 'สตูดิโอแต่งนิยาย', desc: 'พื้นที่เขียนนิยายนับคำเรียลไทม์ จัดย่อหน้าอัตโนมัติ และบันทึกไฟล์', icon: 'wordCount' },
-          { id: 'ebook-maker', name: 'สร้าง E-Book (ทำอีบุ๊ค)', desc: 'สร้าง E-Book ภาษาไทยพร้อมหน้าปกและส่งออกเป็น PDF / HTML', icon: 'imgToPdf' },
+          { id: 'ebook-maker', name: 'สร้าง E-Book (ทำอีบุ๊ค)', desc: 'สร้าง E-Book ภาษาไทยพร้อมหน้าปกและส่งออกเป็น PDF / EPUB', icon: 'imgToPdf' },
           { id: 'ebook-builder', name: 'สร้าง E-Book Builder (ฉบับด่วน)', desc: 'ป้อนชื่อเรื่อง ผู้เขียน และเนื้อหาเพื่อสร้างไฟล์ E-Book PDF และ TXT ภาษาไทยทันที', icon: 'imgToPdf' },
           { id: 'page-layout', name: 'จัดหน้ากระดาษ & Export ไฟล์', desc: 'จัดหน้ากระดาษ A4 ใส่เลขหน้าและส่งออกไฟล์ PDF ภาษาไทยสมบูรณ์', icon: 'pageNumPdf' }
         ]
@@ -839,14 +871,14 @@
         title: 'บัญชี & การเงิน',
         tools: [
           { id: 'vat-withholding', name: 'คำนวณ VAT 7% & หัก ณ ที่จ่าย', desc: 'ถอด/บวก VAT 7% และคำนวณภาษีหัก ณ ที่จ่าย 1% - 5% สรุปยอดสุทธิ', icon: 'money' },
-          { id: 'tax-calc', name: 'คำนวณภาษีเงินได้บุคคลธรรมดา (ภ.ง.ด.91/90)', desc: 'คำนวณภาษีขั้นบันไดและค่าลดหย่อนครบถ้วน', icon: 'money' },
-          { id: 'baht-text', name: 'แปลงตัวเลขเป็นบาทไทย/อังกฤษ', desc: 'แปลงจำนวนเงินเป็นตัวอักษรภาษาไทย (บาทถ้วน) และภาษาอังกฤษ', icon: 'money' },
+          { id: 'tax-calc', name: 'คำนวณภาษีเงินได้บุคคลธรรมดา (จำลองยื่นภาษีจริง)', desc: 'จำลองยื่นภาษีเงินได้ 40(1)-(8) ค่าลดหย่อนครบถ้วน ขั้นบันได 0%-35% และเทียบภาษีหัก ณ ที่จ่าย', icon: 'money' },
+          { id: 'baht-text', name: 'แปลงตัวเลขเป็นบาทไทย/อังกฤษ', desc: 'แปลงจำนวนเงินเป็นตัวอักษรภาษาไทย (บาทถ้วน)', icon: 'money' },
           { id: 'salary-tax', name: 'คำนวณเงินเดือนสุทธิ & ประกันสังคม', desc: 'คำนวณเงินเดือนสุทธิ หักประกันสังคม กองทุนสำรองเลี้ยงชีพ และภาษีรายเดือน', icon: 'money' },
           { id: 'invoice-maker', name: 'ออกใบเสนอราคา / ใบเสร็จรับเงิน PDF', desc: 'เพิ่มรายการสินค้า คำนวณ VAT 7% และพิมพ์/ดาวน์โหลดใบเสร็จภาษาไทย', icon: 'pencil' },
           { id: 'profit-margin', name: 'คำนวณต้นทุน กำไร & จุดคุ้มทุน', desc: 'คำนวณ Profit Margin, Markup และจำนวนชิ้นจุดคุ้มทุน', icon: 'money' },
           { id: 'loan-calc', name: 'คำนวณค่างวดสินเชื่อ ดอกเบี้ยบ้าน/รถ', desc: 'คำนวณยอดผ่อนต่อเดือน ดอกเบี้ยรวม และตารางผ่อนชำระ', icon: 'money' },
           { id: 'promptpay-gen', name: 'สร้าง QR พร้อมเพย์รับเงิน', desc: 'สร้าง QR พร้อมเพย์มาตรฐาน EMVCo คำนวณ Checksum CRC16 แท้ 100%', icon: 'qrCode' },
-          { id: 'data-dashboard', name: 'สร้าง Dashboard กราฟจากไฟล์ CSV/Excel', desc: 'อัปโหลดไฟล์ CSV/JSON เพื่อวาดกราฟแท่งจากข้อมูลจริงในไฟล์', icon: 'money' },
+          { id: 'data-dashboard', name: 'สร้าง Dashboard กราฟจากไฟล์ CSV/Excel/JSON', desc: 'อัปโหลดไฟล์ Excel (.xlsx/.xls), CSV หรือ JSON เพื่อสร้าง Auto-Dashboard กราฟ KPI และตัวกรองแบบมืออาชีพ', icon: 'money' },
           { id: 'percent-calc', name: 'โปรแกรมคำนวณเปอร์เซ็นต์ (%) สารพัดประโยชน์', desc: 'คำนวณ X% ของ Y, หาว่า X เป็นกี่ % ของ Y, ส่วนลด และอัตราเพิ่ม/ลด (%)', icon: 'money' }
         ]
       }
@@ -903,6 +935,10 @@
       const canvas = root.querySelector('#vsCanvas');
       const statusEl = root.querySelector('#vsStatus');
       const ctx = canvas.getContext('2d');
+
+      const sizeNoticeEl = document.createElement('div');
+      fileIn.closest('.dropzone')?.insertAdjacentElement('afterend', sizeNoticeEl);
+      fileIn.addEventListener('change', () => createFileSizeNotice(sizeNoticeEl, fileIn.files, 'video'));
 
       renderBtn.onclick = async () => {
         const files = Array.from(fileIn.files || []);
@@ -1049,10 +1085,13 @@
       'video-audio-extractor': (root) => {
         root.innerHTML = `
           <label class="dropzone"><input type="file" id="vaeFile" accept="video/*"><div class="dropzone-title">เลือกไฟล์วิดีโอเพื่อแยกเสียงออกมาเป็นไฟล์ .WAV</div></label>
+          <div id="vaeNotice"></div>
           <button type="button" class="btn btn-primary" id="vaeRun">🎵 แยกไฟล์เสียง (.WAV)</button>
         `;
+        const fileIn = root.querySelector('#vaeFile');
+        fileIn.addEventListener('change', () => createFileSizeNotice(root.querySelector('#vaeNotice'), fileIn.files, 'video'));
         root.querySelector('#vaeRun').onclick = async () => {
-          const f = root.querySelector('#vaeFile').files?.[0];
+          const f = fileIn.files?.[0];
           if (!f) return notify('กรุณาเลือกไฟล์วิดีโอก่อน', 'error');
           let actx = null;
           try {
@@ -1087,12 +1126,15 @@
       'video-audio-booster': (root) => {
         root.innerHTML = `
           <label class="dropzone"><input type="file" id="vabFile" accept="video/*,audio/*"><div class="dropzone-title">เลือกไฟล์วิดีโอหรือเสียงเพื่อขยายความดัง & ตัดเสียงรบกวน</div></label>
+          <div id="vabNotice"></div>
           <div class="controls-row">
             <div class="field"><label>ระดับความดังเสียง: <span id="vabVal">200%</span></label><input type="range" id="vabGain" min="1" max="3" step="0.1" value="2"></div>
             <button type="button" class="btn btn-primary" id="vabPlay">🔊 ทดลองฟังเสียงที่ปรับแล้ว</button>
           </div>
           <audio id="vabAudio" controls style="width:100%; margin-top:10px;"></audio>
         `;
+        const fileIn = root.querySelector('#vabFile');
+        fileIn.addEventListener('change', () => createFileSizeNotice(root.querySelector('#vabNotice'), fileIn.files, 'video'));
         const gainIn = root.querySelector('#vabGain');
         const el = root.querySelector('#vabAudio');
         let audioCtx = null, mediaSrc = null, filterNode = null, gainNode = null, objUrl = null;
@@ -1106,7 +1148,7 @@
           if (audioCtx && audioCtx.state !== 'closed') audioCtx.close().catch(() => {});
         });
         root.querySelector('#vabPlay').onclick = () => {
-          const f = root.querySelector('#vabFile').files?.[0];
+          const f = fileIn.files?.[0];
           if (!f) return notify('กรุณาเลือกไฟล์ก่อน', 'error');
           if (objUrl) URL.revokeObjectURL(objUrl);
           objUrl = URL.createObjectURL(f);
@@ -1130,10 +1172,13 @@
       'video-to-gif': (root) => {
         root.innerHTML = `
           <label class="dropzone"><input type="file" id="v2gFile" accept="video/*"><div class="dropzone-title">เลือกไฟล์วิดีโอเพื่อสร้างเป็นภาพเคลื่อนไหว .GIF</div></label>
+          <div id="v2gNotice"></div>
           <button type="button" class="btn btn-primary" id="v2gRun">🎞️ แปลงวิดีโอเป็น GIF</button>
         `;
+        const fileIn = root.querySelector('#v2gFile');
+        fileIn.addEventListener('change', () => createFileSizeNotice(root.querySelector('#v2gNotice'), fileIn.files, 'video'));
         root.querySelector('#v2gRun').onclick = () => runSafe(async () => {
-          const f = root.querySelector('#v2gFile').files?.[0];
+          const f = fileIn.files?.[0];
           if (!f) return notify('กรุณาเลือกไฟล์วิดีโอก่อน', 'error');
           const vid = document.createElement('video');
           const vUrl = URL.createObjectURL(f);
@@ -1214,7 +1259,11 @@
         const canvas = root.querySelector('#vmC');
         const ctx = canvas.getContext('2d');
 
+        const vmNoticeEl = document.createElement('div');
+        listEl.insertAdjacentElement('beforebegin', vmNoticeEl);
+
         const renderClips = () => {
+          createFileSizeNotice(vmNoticeEl, clips, 'video');
           listEl.innerHTML = clips.map((f, idx) => `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); font-size:13px;">
               <span><b>คลิปที่ ${idx + 1}:</b> ${escapeHtml(f.name)} (${formatBytes(f.size)})</span>
@@ -1338,6 +1387,10 @@
           return out.join('\n');
         };
 
+        const vsbNoticeEl = document.createElement('div');
+        root.querySelector('#vsbC').closest('.preview-box')?.insertAdjacentElement('beforebegin', vsbNoticeEl);
+        root.querySelector('#vsbVid').addEventListener('change', (e) => createFileSizeNotice(vsbNoticeEl, e.target.files, 'video'));
+
         root.querySelector('#vsbSrt').onchange = async (e) => {
           const f = e.target.files?.[0];
           if (!f) return;
@@ -1415,6 +1468,12 @@
             <div id="vpdStatus" style="margin-top:10px; font-size:13px; color:var(--muted);">เลือกวิดีโอ 2 คลิปเพื่อทำภาพซ้อนหรือแบ่งครึ่งจอ</div>
           </div>
         `;
+        const vpdNoticeEl = document.createElement('div');
+        root.querySelector('#vpdC').closest('.preview-box')?.insertAdjacentElement('beforebegin', vpdNoticeEl);
+        const syncVpdNotice = () => createFileSizeNotice(vpdNoticeEl, [root.querySelector('#vpdMain').files?.[0], root.querySelector('#vpdSub').files?.[0]], 'video');
+        root.querySelector('#vpdMain').addEventListener('change', syncVpdNotice);
+        root.querySelector('#vpdSub').addEventListener('change', syncVpdNotice);
+
         root.querySelector('#vpdRun').onclick = () => runSafe(async () => {
           const f1 = root.querySelector('#vpdMain').files?.[0];
           const f2 = root.querySelector('#vpdSub').files?.[0];
@@ -1478,6 +1537,7 @@
       'video-thumbnail-grabber': (root) => {
         root.innerHTML = `
           <label class="dropzone"><input type="file" id="vtgFile" accept="video/*"><div class="dropzone-title">เลือกไฟล์วิดีโอเพื่อเลื่อนหาช็อตเด็ดทำภาพหน้าปกคลิป (Thumbnail)</div></label>
+          <div id="vtgNotice"></div>
           <div class="controls-row">
             <div class="field" style="flex:2;"><label>เลื่อนเลือกช่วงเวลา: <span id="vtgTimeVal">0.0 วิ</span></label><input type="range" id="vtgSeek" min="0" max="10" step="0.1" value="0" disabled></div>
             <div class="field" style="flex:2;"><label>ข้อความพาดหัวปกคลิป (ไม่บังคับ)</label><input type="text" id="vtgText" class="input" placeholder="เช่น EP.1 ห้ามพลาดเด็ดขาด!"></div>
@@ -1518,6 +1578,7 @@
         root.querySelector('#vtgFile').onchange = (e) => runSafe(async () => {
           const f = e.target.files?.[0];
           if (!f) return;
+          createFileSizeNotice(root.querySelector('#vtgNotice'), [f], 'video');
           if (vidUrl) URL.revokeObjectURL(vidUrl);
           vidUrl = URL.createObjectURL(f);
           vid.src = vidUrl;
@@ -1569,6 +1630,10 @@
             <div id="vcfStatus" style="margin-top:10px; font-size:13px; color:var(--muted);">เลือกไฟล์วิดีโอเพื่อปรับสีและกลับด้าน</div>
           </div>
         `;
+        const vcfNoticeEl = document.createElement('div');
+        root.querySelector('#vcfC').closest('.preview-box')?.insertAdjacentElement('beforebegin', vcfNoticeEl);
+        root.querySelector('#vcfFile').addEventListener('change', (e) => createFileSizeNotice(vcfNoticeEl, e.target.files, 'video'));
+
         root.querySelector('#vcfRun').onclick = () => runSafe(async () => {
           const f = root.querySelector('#vcfFile').files?.[0];
           if (!f) return notify('กรุณาเลือกไฟล์วิดีโอก่อน', 'error');
@@ -2304,6 +2369,7 @@
             '<div class="dropzone-title">ลากไฟล์ PDF หรือรูปภาพมาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</div>',
             '<div class="dropzone-sub">แสดงตัวอย่างตำแหน่งประทับลายเซ็นแบบเรียลไทม์ก่อนดาวน์โหลด</div>',
           '</label>',
+          '<div id="sigDocNotice"></div>',
           '<div class="preview-box" id="sigDocPreviewWrap" style="display:none; margin-bottom:14px;">',
             '<div style="font-size:12.5px; font-weight:700; color:var(--brand-dark); margin-bottom:8px;">👁️ ตัวอย่างตำแหน่งลายเซ็นบนเอกสาร</div>',
             '<canvas id="sigDocPreview" style="max-width:100%; max-height:320px; border-radius:8px; border:1px solid var(--border);"></canvas>',
@@ -2370,7 +2436,6 @@
                 pctx.setTransform(1, 0, 0, 1, 0, 0);
                 pctx.drawImage(img, 0, 0, pad.width, pad.height);
                 pctx.restore();
-                // บันทึกเป็น stroke พิเศษแบบรูปภาพเพื่อให้ render บนกระดานและตัวอย่างเอกสารได้ต่อเนื่อง
                 strokes.push({
                   type: 'image',
                   img,
@@ -2599,6 +2664,7 @@
         const setDocFile = (f) => runSafe(async () => {
           if (!f) return;
           selectedDocFile = f;
+          createFileSizeNotice(root.querySelector('#sigDocNotice'), [f], 'pdf');
           dropzone.querySelector('.dropzone-title').textContent = 'เลือกไฟล์แล้ว: ' + f.name;
           const baseCvs = document.createElement('canvas');
           if ((f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) && window.pdfjsLib) {
@@ -2788,6 +2854,7 @@
       'pdf-redact': (root) => {
         root.innerHTML = `
           <label class="dropzone"><input type="file" id="prdFile" accept="application/pdf"><div class="dropzone-title">เลือกไฟล์ PDF แล้วลากเมาส์/นิ้วตีกรอบปิดบังข้อมูลลับถาวร</div></label>
+          <div id="prdNotice"></div>
           <div class="controls-row">
             <div class="field" style="max-width:180px;"><label>เลือกหน้าเอกสาร</label><select id="prdPageSel" class="select" disabled></select></div>
             <button type="button" class="btn btn-secondary" id="prdUndo" disabled>↩️ ลบกรอบล่าสุดในหน้านี้</button>
@@ -2857,6 +2924,7 @@
         root.querySelector('#prdFile').onchange = (e) => runSafe(async () => {
           const f = e.target.files?.[0];
           if (!f) return;
+          createFileSizeNotice(root.querySelector('#prdNotice'), [f], 'pdf');
           srcBytes = new Uint8Array(await f.arrayBuffer());
           pdfDocJs = await pdfjsLib.getDocument({ data: srcBytes.slice(0) }).promise;
           const sel = root.querySelector('#prdPageSel');
@@ -2896,14 +2964,17 @@
       'pdf-nup': (root) => {
         root.innerHTML = `
           <label class="dropzone"><input type="file" id="pnupFile" accept="application/pdf"><div class="dropzone-title">เลือกไฟล์ PDF เพื่อรวมหลายหน้าลงในกระดาษ A4 แผ่นเดียว</div></label>
+          <div id="pnupNotice"></div>
           <div class="controls-row">
             <div class="field" style="max-width:240px;"><label>จำนวนหน้าต่อ 1 แผ่น</label><select id="pnupMode" class="select"><option value="2">2 หน้าต่อแผ่น (2-in-1 แนวนอน)</option><option value="4">4 หน้าต่อแผ่น (4-in-1 ตาราง 2×2)</option></select></div>
             <label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700;"><input type="checkbox" id="pnupBorder" checked> ตีเส้นกรอบแบ่งแต่ละหน้า</label>
             <button type="button" class="btn btn-primary" id="pnupRun">📑 จัดหน้าและดาวน์โหลด PDF</button>
           </div>
         `;
+        const fileIn = root.querySelector('#pnupFile');
+        fileIn.addEventListener('change', () => createFileSizeNotice(root.querySelector('#pnupNotice'), fileIn.files, 'pdf'));
         root.querySelector('#pnupRun').onclick = () => runSafe(async () => {
-          const f = root.querySelector('#pnupFile').files?.[0];
+          const f = fileIn.files?.[0];
           if (!f) return notify('กรุณาเลือกไฟล์ PDF ก่อน', 'error');
           const perSheet = parseInt(root.querySelector('#pnupMode').value, 10);
           const drawBorder = root.querySelector('#pnupBorder').checked;
@@ -3123,6 +3194,11 @@
 
         let queue = [];
         let dragCardIdx = null;
+        const dropzone = root.querySelector('#pmDropzone');
+        const listEl = root.querySelector('#pmList');
+        const pmNoticeEl = document.createElement('div');
+        listEl.insertAdjacentElement('beforebegin', pmNoticeEl);
+        const refreshPmNotice = () => createFileSizeNotice(pmNoticeEl, queue.map(q => q.file), 'pdf');
 
         const addFilesToQueue = (fileList) => {
           const pdfs = Array.from(fileList || []).filter(f =>
@@ -3158,7 +3234,7 @@
         };
 
         const renderQueue = () => {
-          const listEl = root.querySelector('#pmList');
+          refreshPmNotice();
           if (!queue.length) {
             listEl.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:var(--muted); padding:16px;">ยังไม่มีไฟล์ PDF ในรายการ</div>';
             return;
@@ -3188,7 +3264,6 @@
           });
         };
 
-        const dropzone = root.querySelector('#pmDropzone');
         dropzone.addEventListener('dragover', (e) => {
           e.preventDefault();
           dropzone.style.borderColor = 'var(--brand)';
@@ -3213,8 +3288,6 @@
             e.target.value = '';
           }
         };
-
-        const listEl = root.querySelector('#pmList');
 
         listEl.addEventListener('dragstart', (e) => {
           const card = e.target.closest('.pm-card[data-card-idx]');
@@ -3331,6 +3404,8 @@
         let srcBytes = null;
         let selectedSet = new Set([0]);
         let totalPages = 0;
+        const psNoticeEl = document.createElement('div');
+        root.querySelector('#psGrid').insertAdjacentElement('beforebegin', psNoticeEl);
 
         const syncInputFromSet = () => {
           const sorted = [...selectedSet].filter(i => i >= 0 && i < totalPages).sort((a, b) => a - b);
@@ -3378,6 +3453,7 @@
           if (!f || (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name))) {
             return notify('กรุณาเลือกหรือลากไฟล์ .PDF เท่านั้น', 'error');
           }
+          createFileSizeNotice(psNoticeEl, [f], 'pdf');
           srcBytes = new Uint8Array(await f.arrayBuffer());
           const src = await PDFLib.PDFDocument.load(srcBytes);
           totalPages = src.getPageCount();
@@ -3736,6 +3812,7 @@
           notify('หมุนหน้า PDF สำเร็จ!');
         }, 'เกิดข้อผิดพลาดในการประมวลผล PDF');
       },
+
       'img-to-pdf': (root) => {
         root.innerHTML = `
           <label class="dropzone"><input type="file" id="i2pFiles" accept="image/jpeg,image/png" multiple><div class="dropzone-title">เลือกรูปภาพ JPG / PNG (เลือกได้หลายรูป) เพื่อรวมเป็น PDF</div></label>
@@ -3759,10 +3836,13 @@
       'pdf-to-img': (root) => {
         root.innerHTML = `
           <label class="dropzone"><input type="file" id="p2iFile" accept="application/pdf"><div class="dropzone-title">เลือกไฟล์ PDF เพื่อแปลงทุกหน้าเป็นรูปภาพ PNG (รวมเป็นไฟล์ ZIP)</div></label>
+          <div id="p2iNotice"></div>
           <button type="button" class="btn btn-primary" id="p2iRun">🖼️ แปลง PDF เป็นรูปภาพ (.ZIP)</button>
         `;
+        const fileIn = root.querySelector('#p2iFile');
+        fileIn.addEventListener('change', () => createFileSizeNotice(root.querySelector('#p2iNotice'), fileIn.files, 'pdf'));
         root.querySelector('#p2iRun').onclick = () => runSafe(async () => {
-          const f = root.querySelector('#p2iFile').files?.[0];
+          const f = fileIn.files?.[0];
           if (!f) return notify('กรุณาเลือกไฟล์ PDF ก่อน', 'error');
           const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
           const zip = new JSZip();
@@ -3823,13 +3903,19 @@
       'pdf-compress': (root) => {
         root.innerHTML = `
           <label class="dropzone"><input type="file" id="pcFile" accept="application/pdf"><div class="dropzone-title">เลือกไฟล์ PDF ที่ต้องการบีบอัดขนาดไฟล์</div></label>
+          <div id="pcNotice"></div>
           <div class="controls-row">
             <div class="field" style="max-width:250px;"><label>ระดับการบีบอัด</label><select id="pcLevel" class="select"><option value="0.75|1.2">บีบอัดปานกลาง (ภาพคมชัดอ่านง่าย)</option><option value="0.55|1.0" selected>บีบอัดมาตรฐาน (แนะนำ)</option><option value="0.35|0.85">บีบอัดสูงสุด (ไฟล์เล็กมาก)</option></select></div>
             <button type="button" class="btn btn-primary" id="pcRun">🗜️ บีบอัด PDF ทันที</button>
           </div>
         `;
+        const fileIn = root.querySelector('#pcFile');
+        const pcNoticeEl = document.createElement('div');
+        fileIn.closest('.dropzone')?.insertAdjacentElement('afterend', pcNoticeEl);
+        fileIn.addEventListener('change', (e) => createFileSizeNotice(pcNoticeEl, e.target.files, 'pdf'));
+
         root.querySelector('#pcRun').onclick = () => runSafe(async () => {
-          const f = root.querySelector('#pcFile').files?.[0];
+          const f = fileIn.files?.[0];
           if (!f) return notify('กรุณาเลือกไฟล์ PDF ก่อน', 'error');
           const [qVal, scaleVal] = root.querySelector('#pcLevel').value.split('|').map(Number);
           const src = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
@@ -4426,9 +4512,17 @@ https://example.com/item-2
           <div class="controls-row" style="margin-top:10px;">
             <div class="field" style="max-width:170px;"><label>ภาษาเสียงพูด</label><select id="ttsLang" class="select"><option value="th-TH">ภาษาไทย</option><option value="en-US">ภาษาอังกฤษ</option><option value="ja-JP">ภาษาญี่ปุ่น</option></select></div>
             <div class="field" style="max-width:220px;"><label>เสียงพูดในระบบ (Voice)</label><select id="ttsVoice" class="select"><option value="">เสียงเริ่มต้นของระบบ</option></select></div>
-            <div class="field" style="max-width:160px;"><label>ความเร็ว: <span id="ttsRateVal">1.0x</span></label><input type="range" id="ttsRate" min="0.6" max="1.6" step="0.1" value="1"></div>
+            <div class="field" style="max-width:150px;"><label>ความเร็ว: <span id="ttsRateVal">1.0x</span></label><input type="range" id="ttsRate" min="0.6" max="1.6" step="0.1" value="1"></div>
+            <div class="field" style="max-width:150px;"><label>ระดับเสียงสูง-ต่ำ: <span id="ttsPitchVal">1.0</span></label><input type="range" id="ttsPitch" min="0.5" max="1.6" step="0.1" value="1"></div>
             <button type="button" class="btn btn-primary" id="ttsPlay">🔊 อ่านออกเสียงทันที</button>
             <button type="button" class="btn btn-secondary" id="ttsStop">⏹️ หยุดพูด</button>
+          </div>
+          <div class="controls-row" style="margin-top:8px;">
+            <span style="font-size:12.5px; font-weight:700; color:var(--brand-dark);">🔔 เอฟเฟกต์เสียงแจ้งเตือน / ซาวด์ในตัว:</span>
+            <button type="button" class="btn btn-secondary" id="ttsSfxChime" style="padding:6px 12px; font-size:12.5px;">🎶 เสียงกระดิ่งแจ้งเตือน</button>
+            <button type="button" class="btn btn-secondary" id="ttsSfxSuccess" style="padding:6px 12px; font-size:12.5px;">✨ เสียงสำเร็จ (Success)</button>
+            <button type="button" class="btn btn-secondary" id="ttsSfxAlert" style="padding:6px 12px; font-size:12.5px;">🔔 เสียงเตือน (Alert)</button>
+            <button type="button" class="btn btn-secondary" id="ttsSfxRecord" style="padding:6px 12px; font-size:12.5px;">⏺️ บันทึกเสียงจากเครื่องเล่น (.WEBM)</button>
           </div>
           <hr class="ld-sep">
           <div class="field"><label>หรือเลือกเล่นไฟล์เสียงส่วนตัว (MP3 / WAV / OGG)</label><input type="file" id="ttsFile" class="input" accept="audio/*" style="padding:7px;"></div>
@@ -4436,8 +4530,39 @@ https://example.com/item-2
         `;
         const voiceSel = root.querySelector('#ttsVoice');
         const rateIn = root.querySelector('#ttsRate');
+        const pitchIn = root.querySelector('#ttsPitch');
         const player = root.querySelector('#ttsPlayer');
         let fileUrl = null;
+        let sfxCtx = null;
+        let recInstance = null;
+
+        const ensureSfxCtx = () => {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!sfxCtx || sfxCtx.state === 'closed') sfxCtx = new Ctx();
+          if (sfxCtx.state === 'suspended') sfxCtx.resume();
+          return sfxCtx;
+        };
+
+        const playToneSequence = (notes) => {
+          const actx = ensureSfxCtx();
+          if (!actx) return notify('เบราว์เซอร์ไม่รองรับการสร้างเสียงสังเคราะห์', 'error');
+          let t = actx.currentTime + 0.03;
+          notes.forEach(([freq, dur, type = 'sine', gainPeak = 0.18]) => {
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.exponentialRampToValueAtTime(gainPeak, t + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(gain);
+            gain.connect(actx.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.02);
+            t += dur + 0.04;
+          });
+        };
 
         const populateVoices = () => {
           if (!window.speechSynthesis) return;
@@ -4451,10 +4576,51 @@ https://example.com/item-2
         }
 
         rateIn.oninput = () => { root.querySelector('#ttsRateVal').textContent = Number(rateIn.value).toFixed(1) + 'x'; };
+        pitchIn.oninput = () => { root.querySelector('#ttsPitchVal').textContent = Number(pitchIn.value).toFixed(1); };
         registerCleanup(() => {
           player.pause();
+          if (recInstance && recInstance.state !== 'inactive') { try { recInstance.stop(); } catch (_) {} }
           if (fileUrl) { URL.revokeObjectURL(fileUrl); fileUrl = null; }
+          if (sfxCtx && sfxCtx.state !== 'closed') sfxCtx.close().catch(() => {});
         });
+
+        root.querySelector('#ttsSfxChime').onclick = () => playToneSequence([[587.33, 0.18, 'sine', 0.16], [880, 0.32, 'sine', 0.16]]);
+        root.querySelector('#ttsSfxSuccess').onclick = () => playToneSequence([[523.25, 0.12, 'triangle', 0.18], [659.25, 0.12, 'triangle', 0.18], [783.99, 0.25, 'triangle', 0.18]]);
+        root.querySelector('#ttsSfxAlert').onclick = () => playToneSequence([[740, 0.14, 'square', 0.08], [554.37, 0.22, 'square', 0.08]]);
+
+        const recBtn = root.querySelector('#ttsSfxRecord');
+        recBtn.onclick = () => {
+          if (recInstance && recInstance.state === 'recording') {
+            recInstance.stop();
+            recBtn.textContent = '⏺️ บันทึกเสียงจากเครื่องเล่น (.WEBM)';
+            return;
+          }
+          if (!player.src || typeof player.captureStream !== 'function') {
+            return notify('กรุณาเลือกไฟล์เสียงในเครื่องเล่นก่อนกดบันทึก', 'error');
+          }
+          try {
+            const stream = player.captureStream();
+            if (!stream || !stream.getAudioTracks().length) {
+              return notify('ไม่พบแทร็กเสียงสำหรับบันทึกจากไฟล์นี้', 'error');
+            }
+            const recorder = new MediaRecorder(stream);
+            const chunks = [];
+            recorder.ondataavailable = ev => { if (ev.data.size > 0) chunks.push(ev.data); };
+            recorder.onstop = () => {
+              downloadBlob(new Blob(chunks, { type: 'audio/webm' }), 'captured_audio.webm');
+              recInstance = null;
+              recBtn.textContent = '⏺️ บันทึกเสียงจากเครื่องเล่น (.WEBM)';
+              notify('บันทึกไฟล์เสียง (.WEBM) เรียบร้อย!');
+            };
+            recorder.start();
+            recInstance = recorder;
+            recBtn.textContent = '⏹️ หยุดและดาวน์โหลดเสียง (.WEBM)';
+            if (player.paused) player.play().catch(() => {});
+            notify('กำลังบันทึกเสียงจากเครื่องเล่น...');
+          } catch (_) {
+            notify('เบราว์เซอร์นี้ไม่รองรับการบันทึกสตรีมเสียงโดยตรง', 'error');
+          }
+        };
 
         root.querySelector('#ttsPlay').onclick = () => {
           const txt = root.querySelector('#ttsTxt').value.trim();
@@ -4463,6 +4629,7 @@ https://example.com/item-2
           const u = new SpeechSynthesisUtterance(txt);
           u.lang = root.querySelector('#ttsLang').value;
           u.rate = parseFloat(rateIn.value) || 1;
+          u.pitch = parseFloat(pitchIn.value) || 1;
           const vIdx = voiceSel.value;
           if (vIdx !== '') {
             const voices = speechSynthesis.getVoices() || [];
@@ -4749,11 +4916,21 @@ https://example.com/item-2
         const formulas = [
           { title: 'XLOOKUP (ค้นหาข้อมูลสมัยใหม่)', code: '=XLOOKUP(A2, D:D, E:E, "ไม่พบข้อมูล")', desc: 'ค้นหาค่าจากคอลัมน์หรือแถวใดก็ได้ ยืดหยุ่นกว่า VLOOKUP' },
           { title: 'VLOOKUP (ค้นหาจากคอลัมน์ซ้ายสุด)', code: '=VLOOKUP(A2, D2:F100, 3, FALSE)', desc: 'ค้นหาค่าในคอลัมน์แรกของตารางแล้วดึงข้อมูลคอลัมน์ที่ระบุ' },
+          { title: 'INDEX + MATCH (ค้นหายืดหยุ่นรองรับหลายเวอร์ชัน)', code: '=INDEX(E2:E100, MATCH(A2, D2:D100, 0))', desc: 'ค้นหาข้อมูลได้ทั้งแนวตั้งและแนวนอน โดยไม่จำกัดว่าคอลัมน์คำตอบต้องอยู่ขวา' },
           { title: 'SUMIFS (รวมยอดตามหลายเงื่อนไข)', code: '=SUMIFS(C:C, A:A, "ชำระแล้ว", B:B, ">1000")', desc: 'หาผลรวมตัวเลขที่ตรงตามเงื่อนไขทั้งหมดที่กำหนด' },
           { title: 'COUNTIFS (นับจำนวนตามเงื่อนไข)', code: '=COUNTIFS(A:A, "ค้างชำระ", B:B, "อาคาร B")', desc: 'นับจำนวนรายการที่ตรงตามเงื่อนไขที่กำหนด' },
+          { title: 'AVERAGEIFS (หาค่าเฉลี่ยตามหลายเงื่อนไข)', code: '=AVERAGEIFS(C:C, A:A, "ชำระแล้ว", B:B, "อาคาร A")', desc: 'คำนวณค่าเฉลี่ยเฉพาะแถวที่ตรงกับเงื่อนไขที่ระบุ' },
           { title: 'IF (ตรวจสอบเงื่อนไข)', code: '=IF(B2>=50, "ผ่านเกณฑ์", "ไม่ผ่าน")', desc: 'ตรวจสอบเงื่อนไข ถ้าจริงแสดงค่าหนึ่ง ถ้าเท็จแสดงอีกค่าหนึ่ง' },
+          { title: 'IFS (ตรวจสอบหลายเงื่อนไขเรียงลำดับ)', code: '=IFS(A2>=80, "A", A2>=70, "B", A2>=60, "C", TRUE, "F")', desc: 'เขียนเงื่อนไขหลายชั้นให้อ่านง่ายกว่าการซ้อน IF หลายชั้น' },
+          { title: 'IFERROR (ดักจับข้อผิดพลาดและแสดงค่าสำรอง)', code: '=IFERROR(C2/B2, 0)', desc: 'ป้องกันการแสดง #DIV/0!, #N/A หรือ #VALUE! ในตารางรายงาน' },
           { title: 'DATEDIF (คำนวณอายุ/ระยะเวลา)', code: '=DATEDIF(A2, TODAY(), "Y") & " ปี"', desc: 'คำนวณผลต่างระหว่างวันเริ่มต้นและวันสิ้นสุดเป็นปี/เดือน/วัน' },
-          { title: 'TEXTJOIN (รวมข้อความคั่นด้วยเครื่องหมาย)', code: '=TEXTJOIN(", ", TRUE, A2:A10)', desc: 'รวมข้อความหลายเซลล์เข้าด้วยกันโดยข้ามเซลล์ว่างอัตโนมัติ' }
+          { title: 'NETWORKDAYS (นับวันทำงานไม่รวมเสาร์-อาทิตย์)', code: '=NETWORKDAYS(A2, B2, D2:D10)', desc: 'นับจำนวนวันทำงานระหว่าง 2 วันที่ โดยหักวันหยุดสุดสัปดาห์และวันหยุดนักขัตฤกษ์' },
+          { title: 'EOMONTH (หาวันสิ้นเดือน)', code: '=EOMONTH(TODAY(), 0)', desc: 'หาวันสุดท้ายของเดือนปัจจุบัน หรือระบุเลขเดือนล่วงหน้า/ย้อนหลัง' },
+          { title: 'TEXTJOIN (รวมข้อความคั่นด้วยเครื่องหมาย)', code: '=TEXTJOIN(", ", TRUE, A2:A10)', desc: 'รวมข้อความหลายเซลล์เข้าด้วยกันโดยข้ามเซลล์ว่างอัตโนมัติ' },
+          { title: 'TRIM + CLEAN (ล้างช่องว่างเกินและอักขระซ่อน)', code: '=TRIM(CLEAN(A2))', desc: 'ทำความสะอาดข้อความที่คัดลอกมาจากระบบอื่นให้ช่องว่างเป็นระเบียบ' },
+          { title: 'FILTER (กรองแถวข้อมูลแบบไดนามิก - Excel 365 / Sheets)', code: '=FILTER(A2:D100, C2:C100="ค้างชำระ", "ไม่มีข้อมูล")', desc: 'ดึงเฉพาะแถวที่ตรงตามเงื่อนไขออกมาแสดงเป็นตารางใหม่โดยอัตโนมัติ' },
+          { title: 'UNIQUE (ดึงรายการที่ไม่ซ้ำกัน - Excel 365 / Sheets)', code: '=UNIQUE(B2:B100)', desc: 'สรุปรายชื่อหมวดหมู่ แผนก หรือเลขห้องที่ไม่ซ้ำกันออกมาทันที' },
+          { title: 'QUERY (คิวรีข้อมูลสไตล์ SQL บน Google Sheets)', code: '=QUERY(A1:D100, "SELECT B, SUM(D) WHERE C = \'ชำระแล้ว\' GROUP BY B", 1)', desc: 'สรุป รวมยอด กรอง และจัดกลุ่มข้อมูลบน Google Sheets ได้ในสูตรเดียว' }
         ];
         root.innerHTML = `
           <input type="search" id="ofQ" class="input" placeholder="ค้นหาสูตร Excel เช่น XLOOKUP, SUMIFS, IF, วันที่..." style="margin-bottom:14px;">
@@ -5379,6 +5556,7 @@ https://example.com/item-2
           notify('ดาวน์โหลดต้นฉบับ (.TXT) เรียบร้อย!');
         };
       },
+
       'page-layout': (root) => {
         root.innerHTML = `
           <textarea id="plTxt" class="textarea" style="min-height:180px;" placeholder="วางเนื้อหาที่ต้องการจัดหน้ากระดาษ A4..."></textarea>
@@ -5427,31 +5605,117 @@ https://example.com/item-2
       'tax-calc': (root) => {
         root.innerHTML = `
           <div class="controls-row">
-            <div class="field"><label>เงินเดือน (บาท/เดือน)</label><input type="number" id="txSal" class="input" value="45000"></div>
-            <div class="field"><label>โบนัสทั้งปี (บาท)</label><input type="number" id="txBon" class="input" value="45000"></div>
-            <div class="field"><label>ค่าลดหย่อนอื่นๆ รวม (บาท)</label><input type="number" id="txDed" class="input" value="40000"></div>
+            <div class="field"><label>เงินได้ 40(1) เงินเดือน + โบนัสทั้งปี (บาท)</label><input type="number" id="tx401" class="input" value="585000" min="0" step="100"></div>
+            <div class="field"><label>เงินได้ 40(2) ค่าจ้างทั่วไป / ฟรีแลนซ์ (บาท)</label><input type="number" id="tx402" class="input" value="0" min="0" step="100"></div>
+            <div class="field"><label>เงินได้ 40(5)-(8) ค่าเช่า / วิชาชีพ / อื่นๆ (บาท)</label><input type="number" id="tx408" class="input" value="0" min="0" step="100"></div>
+            <div class="field" style="max-width:210px;"><label>การหักค่าใช้จ่าย 40(5)-(8)</label><select id="txExpMode" class="select"><option value="flat">เหมาตามกฎหมาย (30% สูงสุด 100k รวม 40(1)-(2))</option><option value="actual">หักตามจริง (ระบุยอดหักค่าใช้จ่ายเอง)</option></select></div>
+          </div>
+          <div class="controls-row">
+            <div class="field" id="txActualExpWrap" style="display:none; max-width:220px;"><label>ค่าใช้จ่ายตามจริง 40(5)-(8)</label><input type="number" id="txActualExp" class="input" value="0" min="0"></div>
+            <div class="field" style="max-width:160px;"><label>คู่สมรส (ไม่มีเงินได้)</label><select id="txSpouse" class="select"><option value="0">ไม่มี / มีเงินได้</option><option value="60000">ไม่มีเงินได้ (+60,000)</option></select></div>
+            <div class="field" style="max-width:140px;"><label>จำนวนบุตร (คน)</label><input type="number" id="txChild" class="input" value="0" min="0" max="10"></div>
+            <div class="field" style="max-width:160px;"><label>บิดา-มารดา (คนละ 30k)</label><select id="txParents" class="select"><option value="0">0 คน</option><option value="30000">1 คน (+30,000)</option><option value="60000">2 คน (+60,000)</option><option value="90000">3 คน (+90,000)</option><option value="120000">4 คน (+120,000)</option></select></div>
+          </div>
+          <div class="controls-row">
+            <div class="field"><label>ประกันสังคมทั้งปี (สูงสุด 9,000 บ.)</label><input type="number" id="txSso" class="input" value="9000" min="0" max="9000"></div>
+            <div class="field"><label>ประกันชีวิต / สุขภาพ / PVD / RMF / ThaiESG</label><input type="number" id="txInsFund" class="input" value="25000" min="0"></div>
+            <div class="field"><label>ดอกเบี้ยบ้าน + เงินบริจาค (ลดหย่อนได้)</label><input type="number" id="txHomeDonate" class="input" value="0" min="0"></div>
+            <div class="field"><label>ภาษีหัก ณ ที่จ่ายไว้แล้วทั้งปี (บาท)</label><input type="number" id="txWithheld" class="input" value="0" min="0"></div>
           </div>
           <div class="stat-grid">
-            <div class="stat-card"><div class="stat-val" id="txInc">0</div><div class="stat-lbl">รายได้รวมทั้งปี</div></div>
-            <div class="stat-card"><div class="stat-val" id="txNet">0</div><div class="stat-lbl">เงินได้สุทธิ</div></div>
-            <div class="stat-card"><div class="stat-val" id="txPay" style="color:var(--danger);">0</div><div class="stat-lbl">ภาษีที่ต้องชำระทั้งปี</div></div>
+            <div class="stat-card"><div class="stat-val" id="txGrossAll">0</div><div class="stat-lbl">เงินได้พึงประเมินรวมทั้งปี</div></div>
+            <div class="stat-card"><div class="stat-val" id="txDedTotal">0</div><div class="stat-lbl">ค่าใช้จ่าย + ค่าลดหย่อนรวม</div></div>
+            <div class="stat-card"><div class="stat-val" id="txNetTaxable">0</div><div class="stat-lbl">เงินได้สุทธิ (ฐานคำนวณภาษี)</div></div>
+            <div class="stat-card"><div class="stat-val" id="txTaxDue" style="color:var(--danger);">0</div><div class="stat-lbl" id="txBalanceLabel">ภาษีที่ต้องชำระ / ขอคืน</div></div>
+          </div>
+          <div style="margin-top:10px; font-size:12.5px; color:var(--muted);" id="txEffRate">อัตราภาษีเฉลี่ย: 0.00% • ฐานภาษีสูงสุดที่เข้าข่าย: 0%</div>
+          <div class="table-wrap" id="txBracketWrap"></div>
+          <div class="controls-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-secondary" id="txCopySum">📋 คัดลอกสรุปจำลองยื่นภาษี</button>
+            <button type="button" class="btn btn-primary" id="txDlSum">📥 ดาวน์โหลดสรุป (.TXT)</button>
           </div>
         `;
+
+        const brackets = [
+          { min: 0, max: 150000, rate: 0 },
+          { min: 150000, max: 300000, rate: 0.05 },
+          { min: 300000, max: 500000, rate: 0.10 },
+          { min: 500000, max: 750000, rate: 0.15 },
+          { min: 750000, max: 1000000, rate: 0.20 },
+          { min: 1000000, max: 2000000, rate: 0.25 },
+          { min: 2000000, max: 5000000, rate: 0.30 },
+          { min: 5000000, max: Infinity, rate: 0.35 }
+        ];
+
+        let lastSummaryText = '';
+        const fmtB = n => Math.round(n).toLocaleString('en-US') + ' บ.';
+
         const calc = () => {
-          const gross = (parseFloat(root.querySelector('#txSal').value) || 0) * 12 + (parseFloat(root.querySelector('#txBon').value) || 0);
-          const exp = Math.min(gross * 0.5, 100000);
-          const ded = parseFloat(root.querySelector('#txDed').value) || 0;
-          const net = Math.max(0, gross - exp - 60000 - ded);
-          const brackets = [[5000000, 0.35], [2000000, 0.30], [1000000, 0.25], [750000, 0.20], [500000, 0.15], [300000, 0.10], [150000, 0.05]];
-          let rem = net, tax = 0;
-          for (const [limit, rate] of brackets) {
-            if (rem > limit) { tax += (rem - limit) * rate; rem = limit; }
-          }
-          root.querySelector('#txInc').textContent = gross.toLocaleString() + ' บ.';
-          root.querySelector('#txNet').textContent = net.toLocaleString() + ' บ.';
-          root.querySelector('#txPay').textContent = Math.round(tax).toLocaleString() + ' บ.';
+          const i401 = Math.max(0, parseFloat(root.querySelector('#tx401').value) || 0);
+          const i402 = Math.max(0, parseFloat(root.querySelector('#tx402').value) || 0);
+          const i408 = Math.max(0, parseFloat(root.querySelector('#tx408').value) || 0);
+          const expMode = root.querySelector('#txExpMode').value;
+          root.querySelector('#txActualExpWrap').style.display = expMode === 'actual' ? 'flex' : 'none';
+          const actual408Exp = Math.max(0, parseFloat(root.querySelector('#txActualExp').value) || 0);
+
+          const exp401_402 = Math.min((i401 + i402) * 0.5, 100000);
+          const exp408 = expMode === 'actual' ? Math.min(i408, actual408Exp) : i408 * 0.3;
+          const totalExp = exp401_402 + exp408;
+
+          const spouse = parseFloat(root.querySelector('#txSpouse').value) || 0;
+          const childCnt = Math.max(0, parseInt(root.querySelector('#txChild').value, 10) || 0);
+          const childDed = childCnt * 30000;
+          const parents = parseFloat(root.querySelector('#txParents').value) || 0;
+          const sso = Math.min(9000, Math.max(0, parseFloat(root.querySelector('#txSso').value) || 0));
+          const insFund = Math.max(0, parseFloat(root.querySelector('#txInsFund').value) || 0);
+          const homeDonate = Math.max(0, parseFloat(root.querySelector('#txHomeDonate').value) || 0);
+          const withheld = Math.max(0, parseFloat(root.querySelector('#txWithheld').value) || 0);
+
+          const personalDed = 60000;
+          const totalAllowances = personalDed + spouse + childDed + parents + sso + insFund + homeDonate;
+          const grossAll = i401 + i402 + i408;
+          const netTaxable = Math.max(0, grossAll - totalExp - totalAllowances);
+
+          let totalTax = 0;
+          let topRate = 0;
+          const rowsHtml = brackets.map(b => {
+            const taxableInTier = Math.max(0, Math.min(netTaxable, b.max) - b.min);
+            const taxInTier = taxableInTier * b.rate;
+            totalTax += taxInTier;
+            if (taxableInTier > 0) topRate = b.rate * 100;
+            const rangeLabel = b.max === Infinity
+              ? `มากกว่า ${b.min.toLocaleString()} บาท`
+              : `${(b.min + (b.min > 0 ? 1 : 0)).toLocaleString()} – ${b.max.toLocaleString()} บาท`;
+            return `<tr><td>${rangeLabel}</td><td>${Math.round(b.rate * 100)}%</td><td>${fmtB(taxableInTier)}</td><td><b>${fmtB(taxInTier)}</b></td></tr>`;
+          }).join('');
+
+          const diffPay = totalTax - withheld;
+          const effRate = grossAll > 0 ? ((totalTax / grossAll) * 100).toFixed(2) : '0.00';
+
+          root.querySelector('#txGrossAll').textContent = fmtB(grossAll);
+          root.querySelector('#txDedTotal').textContent = fmtB(totalExp + totalAllowances);
+          root.querySelector('#txNetTaxable').textContent = fmtB(netTaxable);
+          root.querySelector('#txTaxDue').textContent = diffPay >= 0 ? fmtB(diffPay) : `คืน ${fmtB(Math.abs(diffPay))}`;
+          root.querySelector('#txTaxDue').style.color = diffPay > 0 ? 'var(--danger)' : 'var(--success)';
+          root.querySelector('#txBalanceLabel').textContent = diffPay > 0 ? 'ยอดภาษีที่ต้องชำระเพิ่ม' : (diffPay < 0 ? 'ยอดภาษีที่ขอคืนได้' : 'ยอดภาษีสุทธิ (ชำระครบแล้ว)');
+          root.querySelector('#txEffRate').textContent = `ภาษีคำนวณรวมทั้งปี: ${fmtB(totalTax)} • หัก ณ ที่จ่ายแล้ว: ${fmtB(withheld)} • อัตราภาษีเฉลี่ย: ${effRate}% • ฐานภาษีสูงสุด: ${topRate}%`;
+          root.querySelector('#txBracketWrap').innerHTML = `<table><thead><tr><th>ช่วงเงินได้สุทธิ</th><th>อัตรา</th><th>เงินได้ในขั้นนี้</th><th>ภาษีขั้นนี้</th></tr></thead><tbody>${rowsHtml}</tbody></table>`;
+
+          lastSummaryText = [
+            'สรุปจำลองการคำนวณภาษีเงินได้บุคคลธรรมดา',
+            `เงินได้พึงประเมินรวม: ${fmtB(grossAll)}`,
+            `หักค่าใช้จ่ายรวม: ${fmtB(totalExp)}`,
+            `หักค่าลดหย่อนรวม: ${fmtB(totalAllowances)}`,
+            `เงินได้สุทธิ: ${fmtB(netTaxable)}`,
+            `ภาษีที่คำนวณได้ทั้งปี: ${fmtB(totalTax)}`,
+            `หัก ณ ที่จ่ายไว้แล้ว: ${fmtB(withheld)}`,
+            diffPay >= 0 ? `ยอดที่ต้องชำระเพิ่ม: ${fmtB(diffPay)}` : `ยอดที่ขอคืนได้: ${fmtB(Math.abs(diffPay))}`
+          ].join('\n');
         };
-        ['#txSal', '#txBon', '#txDed'].forEach(s => root.querySelector(s).oninput = calc);
+
+        root.querySelectorAll('input, select').forEach(el => el.oninput = calc);
+        root.querySelector('#txCopySum').onclick = () => { navigator.clipboard?.writeText(lastSummaryText); notify('คัดลอกสรุปจำลองยื่นภาษีแล้ว!'); };
+        root.querySelector('#txDlSum').onclick = () => downloadBlob(new Blob(['\ufeff' + lastSummaryText], { type: 'text/plain;charset=utf-8' }), 'personal_tax_summary.txt');
         calc();
       },
 
@@ -5725,29 +5989,203 @@ https://example.com/item-2
 
       'data-dashboard': (root) => {
         root.innerHTML = `
-          <label class="dropzone"><input type="file" id="ddFile" accept=".csv,.json"><div class="dropzone-title">อัปโหลดไฟล์ CSV หรือ JSON เพื่อสร้างกราฟจากข้อมูลจริง</div></label>
+          <label class="dropzone"><input type="file" id="ddFile" accept=".csv,.json,.xlsx,.xls"><div class="dropzone-title">อัปโหลดไฟล์ Excel (.xlsx / .xls), CSV หรือ JSON เพื่อสร้าง Auto-Dashboard อัตโนมัติ</div></label>
           <div class="controls-row">
-            <div class="field" style="max-width:200px;"><label>รูปแบบกราฟ</label><select id="ddType" class="select"><option value="bar">กราฟแท่ง (Bar Chart)</option><option value="line">กราฟเส้น (Line Chart)</option><option value="pie">กราฟวงกลม (Pie Chart)</option></select></div>
-            <button type="button" class="btn btn-secondary" id="ddDl" disabled>📥 ดาวน์โหลดกราฟ (PNG)</button>
+            <button type="button" class="btn btn-secondary" id="ddSample">📊 โหลดข้อมูลตัวอย่าง (ค่าใช้จ่ายอาคาร)</button>
+            <div class="field" id="ddSheetWrap" style="display:none; max-width:200px;"><label>เลือกชีต (Sheet)</label><select id="ddSheet" class="select"></select></div>
+            <div class="field" style="max-width:170px;"><label>คอลัมน์หมวดหมู่ (Dimension)</label><select id="ddDimCol" class="select" disabled></select></div>
+            <div class="field" style="max-width:170px;"><label>คอลัมน์ตัวเลข (Metric)</label><select id="ddNumCol" class="select" disabled></select></div>
+            <div class="field" style="max-width:140px;"><label>การรวมค่า</label><select id="ddAgg" class="select"><option value="sum">รวมยอด (SUM)</option><option value="avg">เฉลี่ย (AVG)</option><option value="count">นับจำนวน (COUNT)</option></select></div>
+            <div class="field" style="max-width:175px;"><label>รูปแบบกราฟหลัก</label><select id="ddType" class="select"><option value="bar">กราฟแท่ง (Bar)</option><option value="hbar">กราฟแท่งแนวนอน</option><option value="line">กราฟเส้น (Line)</option><option value="pie">กราฟวงกลม (Pie)</option></select></div>
           </div>
-          <div class="preview-box"><canvas id="ddC" width="680" height="320" style="max-width:100%;"></canvas></div>
+          <div class="controls-row">
+            <div class="field"><label>ค้นหา / กรองคำในข้อมูล</label><input type="search" id="ddSearch" class="input" placeholder="พิมพ์คำกรอง..." disabled></div>
+            <div class="field" style="max-width:140px;"><label>ค่าต่ำสุด (Min)</label><input type="number" id="ddMin" class="input" placeholder="ไม่มีขั้นต่ำ" disabled></div>
+            <div class="field" style="max-width:140px;"><label>ค่าสูงสุด (Max)</label><input type="number" id="ddMax" class="input" placeholder="ไม่จำกัด" disabled></div>
+            <div class="field" style="max-width:130px;"><label>แสดง Top N</label><select id="ddTopN" class="select"><option value="10">Top 10</option><option value="5">Top 5</option><option value="20">Top 20</option><option value="999">ทั้งหมด</option></select></div>
+            <button type="button" class="btn btn-secondary" id="ddResetFilter" disabled>↺ รีเซ็ตตัวกรอง</button>
+          </div>
+          <div class="controls-row">
+            <button type="button" class="btn btn-secondary" id="ddDl" disabled>📥 กราฟ (PNG)</button>
+            <button type="button" class="btn btn-secondary" id="ddExpXlsx" disabled>📗 ส่งออก (.XLSX)</button>
+            <button type="button" class="btn btn-secondary" id="ddExpCsv" disabled>📄 ส่งออก (.CSV)</button>
+            <button type="button" class="btn btn-secondary" id="ddCopyKpi" disabled>📋 คัดลอกสรุป KPI</button>
+            <button type="button" class="btn btn-secondary" id="ddChartThemeBtn">🌓 ธีมกราฟ: สว่าง</button>
+          </div>
+          <div class="stat-grid" id="ddKpiGrid" style="display:none;">
+            <div class="stat-card"><div class="stat-val" id="ddKpiSum">0</div><div class="stat-lbl">ผลรวม (Total)</div></div>
+            <div class="stat-card"><div class="stat-val" id="ddKpiAvg">0</div><div class="stat-lbl">ค่าเฉลี่ย (Average)</div></div>
+            <div class="stat-card"><div class="stat-val" id="ddKpiMax">0</div><div class="stat-lbl">ค่าสูงสุด (Max)</div></div>
+            <div class="stat-card"><div class="stat-val" id="ddKpiCount">0</div><div class="stat-lbl">จำนวนรายการ (Rows)</div></div>
+          </div>
+          <div class="stat-card" id="ddBiConnectBox" style="text-align:left; margin-top:14px;">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+              <b style="font-size:13.5px; color:var(--brand-dark);">🔗 เชื่อมต่อ & ฝังรายงาน Looker Studio / Power BI</b>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <a href="https://lookerstudio.google.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="padding:5px 11px; font-size:12px; text-decoration:none;">↗ เปิด Looker Studio</a>
+                <a href="https://app.powerbi.com/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary" style="padding:5px 11px; font-size:12px; text-decoration:none;">↗ เปิด Power BI</a>
+              </div>
+            </div>
+            <div class="controls-row" style="margin-bottom:8px;">
+              <div class="field" style="flex:2;"><label>ลิงก์รายงาน Looker Studio หรือ Power BI (Share / Embed URL)</label><input type="url" id="ddBiUrl" class="input" placeholder="วางลิงก์ https://lookerstudio.google.com/reporting/... หรือ Power BI Embed URL"></div>
+              <div class="field" style="max-width:160px;"><label>ความสูงกรอบฝัง (px)</label><input type="number" id="ddBiHeight" class="input" value="460" min="260" max="900"></div>
+              <button type="button" class="btn btn-primary" id="ddBiEmbedBtn">📺 แสดงรายงานฝัง</button>
+              <button type="button" class="btn btn-secondary" id="ddBiClearBtn">ซ่อนกรอบ</button>
+            </div>
+            <div style="font-size:12px; color:var(--muted);">💡 เคล็ดลับ: กดปุ่ม <b>ส่งออก (.XLSX)</b> หรือ <b>ส่งออก (.CSV)</b> ด้านบน แล้วนำไฟล์ไปอัปโหลดเข้า Looker Studio หรือ Power BI เพื่อสร้างรายงานต่อได้ทันที</div>
+            <div id="ddBiFrameWrap" style="display:none; margin-top:12px; border:1.5px solid var(--border); border-radius:12px; overflow:hidden; background:#0f172a;">
+              <iframe id="ddBiFrame" src="" style="width:100%; height:460px; border:0; display:block;" allowfullscreen loading="lazy"></iframe>
+            </div>
+          </div>
+          <div id="ddAutoCards" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; margin-top:14px;"></div>
+          <div class="preview-box"><canvas id="ddC" width="760" height="340" style="max-width:100%;"></canvas></div>
+          <div class="table-wrap" id="ddTableWrap"></div>
         `;
-        let lastItems = [];
+
+        let rawRows = [];
+        let headersList = [];
+        let workbookCache = null;
+        let lastAggRows = [];
+        let chartDark = false;
+        let latestKpiSummaryText = '';
+        const BI_URL_KEY = 'my_tools_dashboard_bi_embed_url';
+
+        const normalizeBiEmbedUrl = (rawUrl) => {
+          const trimmed = (rawUrl || '').trim();
+          if (!trimmed) return '';
+          if (!/^https?:\/\//i.test(trimmed)) return '';
+          // แปลงลิงก์ Looker Studio แบบ /reporting/ เป็น /embed/reporting/ หากยังไม่ได้ใส่ /embed/
+          if (/lookerstudio\.google\.com\/reporting\//i.test(trimmed) && !/\/embed\//i.test(trimmed)) {
+            return trimmed.replace(/\/reporting\//i, '/embed/reporting/');
+          }
+          return trimmed;
+        };
+
+        const biUrlInput = root.querySelector('#ddBiUrl');
+        const biHeightInput = root.querySelector('#ddBiHeight');
+        const biFrameWrap = root.querySelector('#ddBiFrameWrap');
+        const biFrame = root.querySelector('#ddBiFrame');
+
+        const renderBiEmbed = (saveUrl = true) => {
+          const embedUrl = normalizeBiEmbedUrl(biUrlInput.value);
+          if (!embedUrl) {
+            notify('กรุณาวางลิงก์ Looker Studio หรือ Power BI ที่ถูกต้อง (ขึ้นต้นด้วย http/https)', 'error');
+            return;
+          }
+          const h = Math.min(900, Math.max(260, parseInt(biHeightInput.value, 10) || 460));
+          biFrame.style.height = h + 'px';
+          biFrame.src = embedUrl;
+          biFrameWrap.style.display = 'block';
+          if (saveUrl) safeStorageSet(BI_URL_KEY, biUrlInput.value.trim());
+          notify('โหลดรายงาน BI ลงในกรอบแสดงผลแล้ว');
+        };
+
+        const savedBiUrl = safeStorageGet(BI_URL_KEY, '');
+        if (savedBiUrl) {
+          biUrlInput.value = savedBiUrl;
+        }
+
+        root.querySelector('#ddBiEmbedBtn').onclick = () => renderBiEmbed(true);
+        root.querySelector('#ddBiClearBtn').onclick = () => {
+          biFrame.src = '';
+          biFrameWrap.style.display = 'none';
+        };
+        biHeightInput.oninput = () => {
+          const h = Math.min(900, Math.max(260, parseInt(biHeightInput.value, 10) || 460));
+          biFrame.style.height = h + 'px';
+        };
+
         const c = root.querySelector('#ddC'), ctx = c.getContext('2d');
         const palette = ['#0d9488', '#6366f1', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#3b82f6', '#f97316'];
 
-        const drawChart = () => {
-          if (!lastItems.length) return;
+        const parseNum = (v) => {
+          if (typeof v === 'number') return Number.isFinite(v) ? v : NaN;
+          const n = parseFloat(String(v ?? '').replace(/,/g, '').trim());
+          return Number.isFinite(n) ? n : NaN;
+        };
+
+        const getNumericColumns = () => headersList.filter(h => rawRows.some(r => !Number.isNaN(parseNum(r[h]))));
+
+        const computeAgg = (dimCol, numCol, aggMode, filteredRows) => {
+          const map = new Map();
+          filteredRows.forEach((r, idx) => {
+            const label = String(r[dimCol] ?? `รายการ ${idx + 1}`).trim() || `รายการ ${idx + 1}`;
+            const numVal = parseNum(r[numCol]);
+            const cur = map.get(label) || { label, sum: 0, cnt: 0, rawCnt: 0 };
+            cur.rawCnt += 1;
+            if (!Number.isNaN(numVal)) {
+              cur.sum += numVal;
+              cur.cnt += 1;
+            }
+            map.set(label, cur);
+          });
+          return [...map.values()].map(entry => {
+            let val = 0;
+            if (aggMode === 'count') val = entry.rawCnt;
+            else if (aggMode === 'avg') val = entry.cnt > 0 ? entry.sum / entry.cnt : 0;
+            else val = entry.sum;
+            return { label: entry.label, val };
+          }).sort((a, b) => b.val - a.val);
+        };
+
+        const drawMiniCardCanvas = (canvasEl, items, chartKind) => {
+          const mctx = canvasEl.getContext('2d');
+          const W = canvasEl.width, H = canvasEl.height;
+          mctx.fillStyle = '#ffffff';
+          mctx.fillRect(0, 0, W, H);
+          if (!items.length) return;
+          const top = items.slice(0, 6);
+          const maxV = Math.max(...top.map(i => i.val), 1);
+          const bw = Math.max(16, Math.floor((W - 40) / top.length) - 10);
+          top.forEach((it, i) => {
+            const bh = Math.max(4, (it.val / maxV) * (H - 52));
+            const x = 22 + i * (bw + 10);
+            const y = H - 24 - bh;
+            mctx.fillStyle = palette[i % palette.length];
+            mctx.fillRect(x, y, bw, bh);
+            mctx.fillStyle = '#0f172a';
+            mctx.font = '10px "Noto Sans Thai", sans-serif';
+            mctx.textAlign = 'center';
+            mctx.fillText(it.label.slice(0, 7), x + bw / 2, H - 8);
+          });
+        };
+
+        const renderAutoCards = (filteredRows, dimCol, numCols) => {
+          const wrap = root.querySelector('#ddAutoCards');
+          if (!filteredRows.length || !numCols.length) {
+            wrap.innerHTML = '';
+            return;
+          }
+          const pickCols = numCols.slice(0, 3);
+          wrap.innerHTML = pickCols.map((col, idx) => `
+            <div class="stat-card" style="text-align:left;">
+              <div style="font-size:12.5px; font-weight:800; color:var(--brand-dark); margin-bottom:6px;">📈 สรุปอัตโนมัติ: ${escapeHtml(col)} ตาม ${escapeHtml(dimCol)}</div>
+              <canvas id="ddMiniCvs_${idx}" width="320" height="140" style="width:100%; height:130px; border-radius:8px; border:1px solid var(--border);"></canvas>
+            </div>
+          `).join('');
+          pickCols.forEach((col, idx) => {
+            const mcvs = wrap.querySelector(`#ddMiniCvs_${idx}`);
+            if (mcvs) drawMiniCardCanvas(mcvs, computeAgg(dimCol, col, 'sum', filteredRows), 'bar');
+          });
+        };
+
+        const drawMainChart = () => {
+          if (!lastAggRows.length) return;
           const type = root.querySelector('#ddType').value;
+          const topN = parseInt(root.querySelector('#ddTopN').value, 10) || 10;
+          const items = lastAggRows.slice(0, topN);
+          const bgColor = chartDark ? '#0f172a' : '#ffffff';
+          const textColor = chartDark ? '#f8fafc' : '#0f172a';
+
           ctx.clearRect(0, 0, c.width, c.height);
-          ctx.fillStyle = '#ffffff';
+          ctx.fillStyle = bgColor;
           ctx.fillRect(0, 0, c.width, c.height);
 
           if (type === 'pie') {
-            const total = lastItems.reduce((s, it) => s + Math.max(0, it.val), 0) || 1;
+            const total = items.reduce((s, it) => s + Math.max(0, it.val), 0) || 1;
             let startAngle = -Math.PI / 2;
-            const cx = 210, cy = 160, radius = 115;
-            lastItems.forEach((it, idx) => {
+            const cx = 220, cy = 170, radius = 120;
+            items.forEach((it, idx) => {
               const slice = (Math.max(0, it.val) / total) * Math.PI * 2;
               ctx.beginPath();
               ctx.moveTo(cx, cy);
@@ -5757,27 +6195,48 @@ https://example.com/item-2
               ctx.fill();
               startAngle += slice;
 
-              ctx.fillRect(370, 32 + idx * 26, 14, 14);
-              ctx.fillStyle = '#0f172a';
+              ctx.fillRect(400, 32 + idx * 26, 14, 14);
+              ctx.fillStyle = textColor;
               ctx.font = '12px "Noto Sans Thai", sans-serif';
               ctx.textAlign = 'left';
               const pct = ((Math.max(0, it.val) / total) * 100).toFixed(1);
-              ctx.fillText(`${it.label.slice(0, 14)} (${pct}%)`, 392, 43 + idx * 26);
+              ctx.fillText(`${it.label.slice(0, 18)} (${pct}%)`, 422, 43 + idx * 26);
             });
             return;
           }
 
-          const maxVal = Math.max(...lastItems.map(i => i.val), 1);
-          const barW = Math.min(48, Math.floor((c.width - 80) / lastItems.length) - 12);
-          const pts = lastItems.map((it, idx) => {
-            const h = (it.val / maxVal) * 200;
-            const x = 50 + idx * (barW + 14);
-            const y = 250 - h;
+          if (type === 'hbar') {
+            const maxVal = Math.max(...items.map(i => i.val), 1);
+            const rowH = Math.min(34, Math.floor((c.height - 50) / Math.max(1, items.length)) - 8);
+            items.forEach((it, idx) => {
+              const y = 24 + idx * (rowH + 8);
+              const bw = Math.max(4, (it.val / maxVal) * (c.width - 260));
+              ctx.fillStyle = textColor;
+              ctx.font = '12px "Noto Sans Thai", sans-serif';
+              ctx.textAlign = 'right';
+              ctx.fillText(it.label.slice(0, 16), 145, y + rowH * 0.7);
+
+              ctx.fillStyle = palette[idx % palette.length];
+              ctx.fillRect(155, y, bw, rowH);
+
+              ctx.fillStyle = textColor;
+              ctx.textAlign = 'left';
+              ctx.fillText(Number(it.val.toFixed(2)).toLocaleString(), 163 + bw, y + rowH * 0.7);
+            });
+            return;
+          }
+
+          const maxVal = Math.max(...items.map(i => i.val), 1);
+          const barW = Math.min(54, Math.max(18, Math.floor((c.width - 90) / Math.max(1, items.length)) - 14));
+          const pts = items.map((it, idx) => {
+            const h = (it.val / maxVal) * 210;
+            const x = 55 + idx * (barW + 14);
+            const y = 265 - h;
             return { x, y, h, it, idx };
           });
 
           if (type === 'bar') {
-            pts.forEach(({ x, y, h, it, idx }) => {
+            pts.forEach(({ x, y, h, idx }) => {
               ctx.fillStyle = palette[idx % palette.length];
               ctx.fillRect(x, y, barW, h);
             });
@@ -5799,39 +6258,603 @@ https://example.com/item-2
           }
 
           pts.forEach(({ x, y, it }) => {
-            ctx.fillStyle = '#0f172a';
+            ctx.fillStyle = textColor;
             ctx.font = '11px "Noto Sans Thai", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(it.val.toLocaleString(), x + barW / 2, y - 8);
-            ctx.fillText(it.label.slice(0, 8), x + barW / 2, 272);
+            ctx.fillText(Number(it.val.toFixed(2)).toLocaleString(), x + barW / 2, y - 8);
+            ctx.fillText(it.label.slice(0, 10), x + barW / 2, 288);
           });
         };
 
-        root.querySelector('#ddType').onchange = drawChart;
-        root.querySelector('#ddDl').onclick = () => triggerDownload(c.toDataURL('image/png'), 'dashboard_chart.png');
-        root.querySelector('#ddFile').onchange = async e => {
-          const f = e.target.files?.[0]; if (!f) return;
-          const text = await f.text();
-          let items = [];
-          try {
-            if (f.name.endsWith('.json')) {
-              const arr = JSON.parse(text);
-              items = arr.slice(0, 10).map((row, idx) => {
-                const keys = Object.keys(row);
-                const numKey = keys.find(k => !isNaN(parseFloat(row[k]))) || keys[1];
-                return { label: String(row[keys[0]] ?? `#${idx + 1}`), val: parseFloat(row[numKey]) || 0 };
-              });
-            } else {
-              const rows = text.split('\n').map(r => r.split(',')).filter(r => r.length >= 2);
-              items = rows.slice(1, 11).map(r => ({ label: r[0].replace(/"/g, '').trim(), val: parseFloat(r[1].replace(/"/g, '')) || 0 }));
-            }
-          } catch (_) { return notify('ไม่สามารถอ่านข้อมูลในไฟล์ได้', 'error'); }
+        const refreshDashboard = () => {
+          if (!rawRows.length || !headersList.length) return;
+          const dimCol = root.querySelector('#ddDimCol').value || headersList[0];
+          const numCols = getNumericColumns();
+          const numCol = root.querySelector('#ddNumCol').value || numCols[0] || headersList[0];
+          const aggMode = root.querySelector('#ddAgg').value;
+          const q = root.querySelector('#ddSearch').value.trim().toLowerCase();
+          const minV = parseNum(root.querySelector('#ddMin').value);
+          const maxV = parseNum(root.querySelector('#ddMax').value);
 
-          if (!items.length) return notify('ไม่พบข้อมูลตัวเลขสำหรับวาดกราฟ', 'error');
-          lastItems = items;
-          root.querySelector('#ddDl').disabled = false;
-          drawChart();
-          notify(`วาดกราฟจากข้อมูลจริงจำนวน ${items.length} รายการสำเร็จ!`);
+          const filtered = rawRows.filter(r => {
+            if (q) {
+              const hit = headersList.some(h => String(r[h] ?? '').toLowerCase().includes(q));
+              if (!hit) return false;
+            }
+            const nv = parseNum(r[numCol]);
+            if (!Number.isNaN(minV) && (Number.isNaN(nv) || nv < minV)) return false;
+            if (!Number.isNaN(maxV) && (Number.isNaN(nv) || nv > maxV)) return false;
+            return true;
+          });
+
+          const vals = filtered.map(r => parseNum(r[numCol])).filter(n => !Number.isNaN(n));
+          const sum = vals.reduce((a, b) => a + b, 0);
+          const avg = vals.length ? sum / vals.length : 0;
+          const max = vals.length ? Math.max(...vals) : 0;
+
+          root.querySelector('#ddKpiGrid').style.display = 'grid';
+          root.querySelector('#ddKpiSum').textContent = sum.toLocaleString('en-US', { maximumFractionDigits: 2 });
+          root.querySelector('#ddKpiAvg').textContent = avg.toLocaleString('en-US', { maximumFractionDigits: 2 });
+          root.querySelector('#ddKpiMax').textContent = max.toLocaleString('en-US', { maximumFractionDigits: 2 });
+          root.querySelector('#ddKpiCount').textContent = filtered.length.toLocaleString();
+
+          lastAggRows = computeAgg(dimCol, numCol, aggMode, filtered);
+          const top1 = lastAggRows[0];
+          latestKpiSummaryText = [
+            `สรุปข้อมูล (${dimCol} × ${numCol} [${aggMode.toUpperCase()}]):`,
+            `• ผลรวม: ${sum.toLocaleString('en-US', { maximumFractionDigits: 2 })}`,
+            `• ค่าเฉลี่ย: ${avg.toLocaleString('en-US', { maximumFractionDigits: 2 })}`,
+            `• ค่าสูงสุด: ${max.toLocaleString('en-US', { maximumFractionDigits: 2 })}`,
+            `• จำนวนรายการ: ${filtered.length.toLocaleString()} รายการ`,
+            top1 ? `• อันดับ 1: ${top1.label} (${Number(top1.val.toFixed(2)).toLocaleString()})` : ''
+          ].filter(Boolean).join('\n');
+
+          renderAutoCards(filtered, dimCol, numCols);
+          drawMainChart();
+
+          const previewCols = headersList.slice(0, 6);
+          root.querySelector('#ddTableWrap').innerHTML = `<table><thead><tr>${previewCols.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${filtered.slice(0, 30).map(r => `<tr>${previewCols.map(h => `<td>${escapeHtml(r[h] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+
+          ['#ddDl', '#ddExpXlsx', '#ddExpCsv', '#ddCopyKpi', '#ddResetFilter'].forEach(sel => { root.querySelector(sel).disabled = false; });
+        };
+
+        const applyDataset = (rows) => {
+          if (!Array.isArray(rows) || !rows.length) return notify('ไม่พบข้อมูลในไฟล์', 'error');
+          rawRows = rows;
+          const keySet = new Set();
+          rows.forEach(r => Object.keys(r || {}).forEach(k => keySet.add(k)));
+          headersList = [...keySet];
+          const numCols = getNumericColumns();
+
+          const dimSel = root.querySelector('#ddDimCol');
+          const numSel = root.querySelector('#ddNumCol');
+          dimSel.innerHTML = headersList.map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join('');
+          numSel.innerHTML = (numCols.length ? numCols : headersList).map(h => `<option value="${escapeHtml(h)}">${escapeHtml(h)}</option>`).join('');
+          dimSel.disabled = false;
+          numSel.disabled = false;
+          root.querySelector('#ddSearch').disabled = false;
+          root.querySelector('#ddMin').disabled = false;
+          root.querySelector('#ddMax').disabled = false;
+          refreshDashboard();
+        };
+
+        root.querySelector('#ddSample').onclick = () => {
+          root.querySelector('#ddSheetWrap').style.display = 'none';
+          applyDataset([
+            { หมวดหมู่: 'ค่าไฟฟ้าส่วนกลาง', อาคาร: 'อาคาร A', ยอดเงิน: 48500 },
+            { หมวดหมู่: 'ค่าน้ำประปา', อาคาร: 'อาคาร A', ยอดเงิน: 16200 },
+            { หมวดหมู่: 'ค่าทำความสะอาด', อาคาร: 'อาคาร B', ยอดเงิน: 34000 },
+            { หมวดหมู่: 'ค่าบำรุงลิฟต์', อาคาร: 'อาคาร A', ยอดเงิน: 22500 },
+            { หมวดหมู่: 'ค่ารักษาความปลอดภัย', อาคาร: 'อาคาร B', ยอดเงิน: 52000 },
+            { หมวดหมู่: 'ค่าซ่อมบำรุงทั่วไป', อาคาร: 'อาคาร C', ยอดเงิน: 14800 }
+          ]);
+          notify('โหลดข้อมูลตัวอย่างค่าใช้จ่ายอาคารและสร้าง Dashboard อัตโนมัติแล้ว!');
+        };
+
+        root.querySelector('#ddSheet').onchange = (e) => {
+          if (!workbookCache) return;
+          const sheet = workbookCache.Sheets[e.target.value];
+          if (sheet) applyDataset(XLSX.utils.sheet_to_json(sheet, { defval: '' }));
+        };
+
+        root.querySelector('#ddFile').onchange = async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try {
+            if (/\.(xlsx|xls)$/i.test(f.name) && window.XLSX) {
+              const ab = await f.arrayBuffer();
+              workbookCache = XLSX.read(ab, { type: 'array' });
+              const sheetSel = root.querySelector('#ddSheet');
+              sheetSel.innerHTML = workbookCache.SheetNames.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+              root.querySelector('#ddSheetWrap').style.display = workbookCache.SheetNames.length > 1 ? 'flex' : 'none';
+              const firstSheet = workbookCache.Sheets[workbookCache.SheetNames[0]];
+              applyDataset(XLSX.utils.sheet_to_json(firstSheet, { defval: '' }));
+              notify('สร้าง Auto-Dashboard จากไฟล์ Excel สำเร็จ!');
+            } else if (/\.json$/i.test(f.name)) {
+              root.querySelector('#ddSheetWrap').style.display = 'none';
+              applyDataset(JSON.parse(await f.text()));
+              notify('สร้าง Auto-Dashboard จากไฟล์ JSON สำเร็จ!');
+            } else {
+              root.querySelector('#ddSheetWrap').style.display = 'none';
+              const lines = (await f.text()).split(/\r?\n/).filter(Boolean);
+              const splitCsv = line => line.split(',').map(s => s.replace(/^"|"$/g, '').trim());
+              const hdrs = splitCsv(lines[0] || '');
+              const objs = lines.slice(1).map(l => {
+                const cells = splitCsv(l);
+                const obj = {};
+                hdrs.forEach((h, i) => { obj[h || `Col${i + 1}`] = cells[i] ?? ''; });
+                return obj;
+              });
+              applyDataset(objs);
+              notify('สร้าง Auto-Dashboard จากไฟล์ CSV สำเร็จ!');
+            }
+          } catch (err) {
+            notify('ไม่สามารถอ่านไฟล์ข้อมูลได้: ' + err.message, 'error');
+          }
+        };
+
+        ['#ddDimCol', '#ddNumCol', '#ddAgg', '#ddType', '#ddTopN', '#ddSearch', '#ddMin', '#ddMax'].forEach(sel => {
+          root.querySelector(sel).oninput = refreshDashboard;
+        });
+
+        root.querySelector('#ddResetFilter').onclick = () => {
+          root.querySelector('#ddSearch').value = '';
+          root.querySelector('#ddMin').value = '';
+          root.querySelector('#ddMax').value = '';
+          root.querySelector('#ddTopN').value = '10';
+          refreshDashboard();
+          notify('รีเซ็ตตัวกรองทั้งหมดแล้ว');
+        };
+
+        root.querySelector('#ddChartThemeBtn').onclick = () => {
+          chartDark = !chartDark;
+          root.querySelector('#ddChartThemeBtn').textContent = chartDark ? '🌓 ธีมกราฟ: มืด' : '🌓 ธีมกราฟ: สว่าง';
+          drawMainChart();
+        };
+
+        root.querySelector('#ddCopyKpi').onclick = () => {
+          if (!latestKpiSummaryText) return notify('ยังไม่มีข้อมูลสรุปให้คัดลอก', 'error');
+          navigator.clipboard?.writeText(latestKpiSummaryText);
+          notify('คัดลอกสรุปตัวเลข KPI แล้ว!');
+        };
+
+        root.querySelector('#ddDl').onclick = () => triggerDownload(c.toDataURL('image/png'), 'dashboard_chart.png');
+        root.querySelector('#ddExpCsv').onclick = () => {
+          if (!lastAggRows.length) return;
+          const csv = ['หมวดหมู่,ค่าสรุป', ...lastAggRows.map(r => `"${r.label.replace(/"/g, '""')}",${r.val}`)].join('\n');
+          downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }), 'dashboard_summary.csv');
+        };
+        root.querySelector('#ddExpXlsx').onclick = () => {
+          if (!lastAggRows.length || !window.XLSX) return;
+          const ws = XLSX.utils.json_to_sheet(lastAggRows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'DashboardSummary');
+          XLSX.writeFile(wb, 'dashboard_summary.xlsx');
+        };
+      },
+
+      'percent-calc': (root) => {
+        root.innerHTML = [
+          '<div class="ld-wrap">',
+            '<div class="ld-grid">',
+              '<div class="ld-col">',
+                '<div class="ld-title">1. หาค่า X% ของจำนวน Y (เช่น 15% ของ 2,500)</div>',
+                '<div class="ld-row">',
+                  '<input type="number" id="pc1P" class="input" style="width:110px" value="15" step="any">',
+                  '<span>% ของ</span>',
+                  '<input type="number" id="pc1V" class="input" style="width:140px" value="2500" step="any">',
+                '</div>',
+                '<div class="stat-card" style="margin-top:8px">',
+                  '<div class="stat-val" id="pc1Res">375.00</div>',
+                  '<div class="stat-lbl" id="pc1Sub">บวกเพิ่ม: 2,875.00 | หักส่วนลด: 2,125.00</div>',
+                '</div>',
+              '</div>',
+              '<div class="ld-col">',
+                '<div class="ld-title">2. หาว่า X คิดเป็นกี่ % ของ Y (สัดส่วนร้อยละ)</div>',
+                '<div class="ld-row">',
+                  '<input type="number" id="pc2A" class="input" style="width:120px" value="450" step="any">',
+                  '<span>เป็นกี่ % ของ</span>',
+                  '<input type="number" id="pc2B" class="input" style="width:120px" value="1800" step="any">',
+                '</div>',
+                '<div class="stat-card" style="margin-top:8px">',
+                  '<div class="stat-val" id="pc2Res">25.00%</div>',
+                  '<div class="stat-lbl" id="pc2Sub">ส่วนต่างที่เหลือ: 1,350.00 (75.00%)</div>',
+                '</div>',
+              '</div>',
+              '<div class="ld-col">',
+                '<div class="ld-title">3. อัตราการเปลี่ยนแปลง เพิ่มขึ้น / ลดลง (%)</div>',
+                '<div class="ld-row">',
+                  '<span>จากเดิม</span>',
+                  '<input type="number" id="pc3Old" class="input" style="width:115px" value="1200" step="any">',
+                  '<span>เป็น</span>',
+                  '<input type="number" id="pc3New" class="input" style="width:115px" value="1500" step="any">',
+                '</div>',
+                '<div class="stat-card" style="margin-top:8px">',
+                  '<div class="stat-val" id="pc3Res">+25.00%</div>',
+                  '<div class="stat-lbl" id="pc3Sub">เปลี่ยนแปลง: +300.00</div>',
+                '</div>',
+              '</div>',
+            '</div>',
+          '</div>'
+        ].join('');
+
+        const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        const calc1 = () => {
+          const p = parseFloat(root.querySelector('#pc1P').value) || 0;
+          const v = parseFloat(root.querySelector('#pc1V').value) || 0;
+          const ans = (p / 100) * v;
+          root.querySelector('#pc1Res').textContent = fmt(ans);
+          root.querySelector('#pc1Sub').textContent = 'บวกเพิ่ม: ' + fmt(v + ans) + ' | หักส่วนลด: ' + fmt(v - ans);
+        };
+
+        const calc2 = () => {
+          const a = parseFloat(root.querySelector('#pc2A').value) || 0;
+          const b = parseFloat(root.querySelector('#pc2B').value) || 0;
+          const pct = b !== 0 ? (a / b) * 100 : 0;
+          root.querySelector('#pc2Res').textContent = fmt(pct) + '%';
+          root.querySelector('#pc2Sub').textContent = 'ส่วนต่างที่เหลือ: ' + fmt(b - a) + ' (' + fmt(100 - pct) + '%)';
+        };
+
+        const calc3 = () => {
+          const oldV = parseFloat(root.querySelector('#pc3Old').value) || 0;
+          const newV = parseFloat(root.querySelector('#pc3New').value) || 0;
+          const diff = newV - oldV;
+          const pct = oldV !== 0 ? (diff / Math.abs(oldV)) * 100 : 0;
+          const sign = diff > 0 ? '+' : '';
+          const resEl = root.querySelector('#pc3Res');
+          resEl.textContent = sign + fmt(pct) + '%';
+          resEl.style.color = diff > 0 ? 'var(--success)' : (diff < 0 ? 'var(--danger)' : 'var(--brand-dark)');
+          root.querySelector('#pc3Sub').textContent = 'เปลี่ยนแปลง: ' + sign + fmt(diff);
+        };
+
+        ['#pc1P', '#pc1V'].forEach(id => root.querySelector(id).oninput = calc1);
+        ['#pc2A', '#pc2B'].forEach(id => root.querySelector(id).oninput = calc2);
+        ['#pc3Old', '#pc3New'].forEach(id => root.querySelector(id).oninput = calc3);
+
+        calc1();
+        calc2();
+        calc3();
+      },
+
+      'csv-table-converter': (root) => {
+        root.innerHTML = `
+          <textarea id="ctcIn" class="textarea" style="min-height:130px;">ห้อง,สถานะ,ยอดค้างชำระ
+62/0014,ชำระแล้ว,0
+62/0028,ค้างชำระ,3500
+62/0045,ค้างชำระ,1200</textarea>
+          <div class="controls-row" style="margin-top:10px;">
+            <button type="button" class="btn btn-primary" id="ctcRun">📊 แปลงเป็นตาราง & รูปแบบ</button>
+            <button type="button" class="btn btn-secondary" id="ctcMd">📋 คัดลอก Markdown</button>
+            <button type="button" class="btn btn-secondary" id="ctcTsv">📋 คัดลอก TSV (วางชีต)</button>
+          </div>
+          <div id="ctcTable" class="table-wrap"></div>
+          <textarea id="ctcOut" class="textarea" style="margin-top:10px; font-family:monospace;" readonly></textarea>
+        `;
+        const parseCsvRows = (raw) => raw.trim().split(/\r?\n/).filter(Boolean).map(line => line.split(',').map(cell => cell.trim().replace(/^"|"$/g, '')));
+        const renderAll = () => {
+          const rows = parseCsvRows(root.querySelector('#ctcIn').value);
+          if (!rows.length) return notify('กรุณากรอกข้อมูล CSV ก่อน', 'error');
+          const [head, ...body] = rows;
+          root.querySelector('#ctcTable').innerHTML = `<table><thead><tr>${head.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${head.map((_, i) => `<td>${escapeHtml(r[i] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+          const md = `| ${head.join(' | ')} |\n| ${head.map(() => '---').join(' | ')} |\n` + body.map(r => `| ${head.map((_, i) => r[i] ?? '').join(' | ')} |`).join('\n');
+          root.querySelector('#ctcOut').value = md;
+          return { head, body, md };
+        };
+        root.querySelector('#ctcRun').onclick = renderAll;
+        root.querySelector('#ctcMd').onclick = () => {
+          const res = renderAll();
+          if (res?.md) { navigator.clipboard?.writeText(res.md); notify('คัดลอกตาราง Markdown แล้ว!'); }
+        };
+        root.querySelector('#ctcTsv').onclick = () => {
+          const rows = parseCsvRows(root.querySelector('#ctcIn').value);
+          if (!rows.length) return;
+          const tsv = rows.map(r => r.join('\t')).join('\n');
+          navigator.clipboard?.writeText(tsv);
+          notify('คัดลอกรูปแบบ TSV สำหรับวางลง Excel/Sheets แล้ว!');
+        };
+        renderAll();
+      },
+
+      'unit-converter-pro': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field" style="max-width:200px;"><label>หมวดหน่วยวัด</label><select id="ucCat" class="select"><option value="len">ความยาว (เมตร / ซม. / นิ้ว / ฟุต)</option><option value="wt">น้ำหนัก (กิโลกรัม / กรัม / ปอนด์)</option><option value="sz">ขนาดไฟล์ (MB / GB / KB)</option></select></div>
+            <div class="field"><label>ค่าที่ต้องการแปลง</label><input type="number" id="ucVal" class="input" value="100" step="any"></div>
+            <div class="field"><label>จากหน่วย</label><select id="ucFrom" class="select"></select></div>
+          </div>
+          <div id="ucGrid" class="stat-grid"></div>
+        `;
+        const defs = {
+          len: { label: 'เมตร', units: { m: 1, cm: 100, mm: 1000, km: 0.001, in: 39.3701, ft: 3.28084 }, names: { m: 'เมตร (m)', cm: 'เซนติเมตร (cm)', mm: 'มิลลิเมตร (mm)', km: 'กิโลเมตร (km)', in: 'นิ้ว (inch)', ft: 'ฟุต (feet)' } },
+          wt: { label: 'กิโลกรัม', units: { kg: 1, g: 1000, mg: 1000000, lb: 2.20462, oz: 35.274 }, names: { kg: 'กิโลกรัม (kg)', g: 'กรัม (g)', mg: 'มิลลิกรัม (mg)', lb: 'ปอนด์ (lb)', oz: 'ออนซ์ (oz)' } },
+          sz: { label: 'MB', units: { MB: 1, KB: 1024, B: 1048576, GB: 1 / 1024, TB: 1 / (1024 * 1024) }, names: { MB: 'Megabytes (MB)', KB: 'Kilobytes (KB)', B: 'Bytes (B)', GB: 'Gigabytes (GB)', TB: 'Terabytes (TB)' } }
+        };
+        const catSel = root.querySelector('#ucCat'), fromSel = root.querySelector('#ucFrom'), valIn = root.querySelector('#ucVal'), gridEl = root.querySelector('#ucGrid');
+        const fillUnits = () => {
+          const uObj = defs[catSel.value].names;
+          fromSel.innerHTML = Object.entries(uObj).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join('');
+          calcUnits();
+        };
+        const calcUnits = () => {
+          const d = defs[catSel.value];
+          const v = parseFloat(valIn.value) || 0;
+          const baseVal = v / d.units[fromSel.value];
+          gridEl.innerHTML = Object.entries(d.names).map(([k, name]) => {
+            const converted = baseVal * d.units[k];
+            const formatted = Math.abs(converted) < 0.01 && converted !== 0 ? converted.toExponential(3) : Number(converted.toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 });
+            return `<div class="stat-card"><div class="stat-val" style="font-size:18px;">${escapeHtml(formatted)}</div><div class="stat-lbl">${escapeHtml(name)}</div></div>`;
+          }).join('');
+        };
+        catSel.onchange = fillUnits;
+        fromSel.onchange = calcUnits;
+        valIn.oninput = calcUnits;
+        fillUnits();
+      },
+
+      'schedule-planner': (root) => {
+        const SCH_KEY = 'my_tools_schedule_items_v1';
+        const loadSch = () => {
+          try { const d = JSON.parse(safeStorageGet(SCH_KEY, '[]')); return Array.isArray(d) ? d : []; } catch (_) { return []; }
+        };
+        const saveSch = (d) => safeStorageSet(SCH_KEY, JSON.stringify(d));
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field" style="max-width:170px;"><label>วันที่</label><input type="date" id="spDate" class="input" value="${new Date().toISOString().split('T')[0]}"></div>
+            <div class="field" style="max-width:130px;"><label>เวลา</label><input type="time" id="spTime" class="input" value="09:30"></div>
+            <div class="field" style="flex:2;"><label>หัวข้อการนัดหมาย / งานที่ต้องส่ง</label><input type="text" id="spTask" class="input" placeholder="เช่น ส่งรายงานสรุปยอดประจำเดือน"></div>
+            <div class="field"><label>ผู้รับผิดชอบ</label><input type="text" id="spOwner" class="input" placeholder="เช่น ฝ่ายบัญชี"></div>
+            <button type="button" class="btn btn-primary" id="spAdd">➕ เพิ่มรายการ</button>
+          </div>
+          <div class="controls-row">
+            <button type="button" class="btn btn-secondary" id="spTxt">📥 ส่งออก (.TXT)</button>
+            <button type="button" class="btn btn-secondary" id="spCsv">📊 ส่งออก (.CSV)</button>
+            <button type="button" class="btn btn-danger" id="spClr">🗑️ ล้างทั้งหมด</button>
+          </div>
+          <div id="spWrap" class="table-wrap"></div>
+        `;
+        const renderSch = () => {
+          const items = loadSch().sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+          const wrap = root.querySelector('#spWrap');
+          if (!items.length) { wrap.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);">ยังไม่มีรายการนัดหมายหรือกำหนดการส่งงาน</div>'; return; }
+          wrap.innerHTML = `<table><thead><tr><th>วันที่</th><th>เวลา</th><th>รายการ</th><th>ผู้รับผิดชอบ</th><th>จัดการ</th></tr></thead><tbody>${items.map((it, i) => `<tr><td>${escapeHtml(it.date)}</td><td>${escapeHtml(it.time)}</td><td><b>${escapeHtml(it.task)}</b></td><td>${escapeHtml(it.owner || '-')}</td><td><button type="button" class="btn btn-danger" data-sp-del="${i}" style="padding:2px 8px;font-size:12px;">ลบ</button></td></tr>`).join('')}</tbody></table>`;
+          wrap.querySelectorAll('[data-sp-del]').forEach(btn => btn.onclick = () => {
+            const next = loadSch().filter((_, idx) => idx !== Number(btn.dataset.spDel));
+            saveSch(next);
+            renderSch();
+          });
+        };
+        root.querySelector('#spAdd').onclick = () => {
+          const task = root.querySelector('#spTask').value.trim();
+          if (!task) return notify('กรุณาระบุหัวข้อนัดหมายหรือกำหนดส่งงาน', 'error');
+          const next = loadSch();
+          next.push({
+            date: root.querySelector('#spDate').value,
+            time: root.querySelector('#spTime').value,
+            task,
+            owner: root.querySelector('#spOwner').value.trim()
+          });
+          saveSch(next);
+          root.querySelector('#spTask').value = '';
+          renderSch();
+          notify('เพิ่มรายการลงตารางกำหนดการแล้ว!');
+        };
+        root.querySelector('#spTxt').onclick = () => {
+          const txt = loadSch().map(it => `[${it.date} ${it.time}] ${it.task} (ผู้รับผิดชอบ: ${it.owner || '-'})`).join('\n');
+          if (!txt) return notify('ไม่มีข้อมูลให้ส่งออก', 'error');
+          downloadBlob(new Blob(['\ufeff' + txt], { type: 'text/plain;charset=utf-8' }), 'schedule.txt');
+        };
+        root.querySelector('#spCsv').onclick = () => {
+          const items = loadSch();
+          if (!items.length) return notify('ไม่มีข้อมูลให้ส่งออก', 'error');
+          const csv = ['วันที่,เวลา,รายการ,ผู้รับผิดชอบ', ...items.map(it => `"${it.date}","${it.time}","${it.task.replace(/"/g, '""')}","${(it.owner || '').replace(/"/g, '""')}"`)].join('\n');
+          downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }), 'schedule.csv');
+        };
+        root.querySelector('#spClr').onclick = () => { saveSch([]); renderSch(); };
+        renderSch();
+      },
+
+      'checklist-sop-builder': (root) => {
+        const SOP_KEY = 'my_tools_sop_checklist_v1';
+        const defaultItems = [
+          { text: 'ตรวจสอบอีเมลและข้อความแจ้งเตือนสำคัญตอนเช้า', done: false },
+          { text: 'อัปเดตสถานะงานคงค้างและกำหนดส่งของวันนี้', done: false },
+          { text: 'สำรองไฟล์เอกสารสำคัญและตรวจสอบความเรียบร้อยก่อนปิดงาน', done: false }
+        ];
+        const loadSop = () => {
+          try {
+            const parsed = JSON.parse(safeStorageGet(SOP_KEY, ''));
+            return Array.isArray(parsed) && parsed.length ? parsed : defaultItems;
+          } catch (_) { return defaultItems; }
+        };
+        const saveSop = (list) => safeStorageSet(SOP_KEY, JSON.stringify(list));
+
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field"><label>ชื่อเช็กลิสต์ / SOP</label><input type="text" id="sopTitle" class="input" value="เช็กลิสต์ขั้นตอนการทำงานประจำวัน (Daily SOP)"></div>
+            <button type="button" class="btn btn-secondary" id="sopUncheckAll">↺ รีเซ็ตติ๊กทั้งหมด</button>
+            <button type="button" class="btn btn-primary" id="sopExport">📥 ส่งออกเช็กลิสต์ (.TXT)</button>
+          </div>
+          <div class="controls-row">
+            <input type="text" id="sopNewIn" class="input" placeholder="เพิ่มขั้นตอนการทำงานใหม่...">
+            <button type="button" class="btn btn-primary" id="sopAddBtn">➕ เพิ่มขั้นตอน</button>
+          </div>
+          <div id="sopProgress" style="font-size:13px; font-weight:800; color:var(--brand-dark); margin-bottom:8px;"></div>
+          <div id="sopList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        `;
+
+        const renderSop = () => {
+          const list = loadSop();
+          const doneCnt = list.filter(i => i.done).length;
+          const pct = list.length ? Math.round((doneCnt / list.length) * 100) : 0;
+          root.querySelector('#sopProgress').textContent = `ความคืบหน้า: เสร็จแล้ว ${doneCnt} / ${list.length} ขั้นตอน (${pct}%)`;
+
+          const wrap = root.querySelector('#sopList');
+          wrap.innerHTML = '';
+          list.forEach((item, idx) => {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface);';
+            row.innerHTML = `<label style="display:flex; align-items:center; gap:8px; cursor:pointer; flex:1;"><input type="checkbox" ${item.done ? 'checked' : ''}><span style="${item.done ? 'text-decoration:line-through; opacity:0.65;' : ''}">${escapeHtml(item.text)}</span></label><button type="button" class="btn btn-danger" style="padding:3px 8px; font-size:12px;">ลบ</button>`;
+            row.querySelector('input[type="checkbox"]').onchange = (e) => {
+              list[idx].done = e.target.checked;
+              saveSop(list);
+              renderSop();
+            };
+            row.querySelector('button').onclick = () => {
+              list.splice(idx, 1);
+              saveSop(list);
+              renderSop();
+            };
+            wrap.appendChild(row);
+          });
+        };
+
+        root.querySelector('#sopAddBtn').onclick = () => {
+          const v = root.querySelector('#sopNewIn').value.trim();
+          if (!v) return notify('กรุณากรอกขั้นตอนการทำงานก่อน', 'error');
+          const list = loadSop();
+          list.push({ text: v, done: false });
+          saveSop(list);
+          root.querySelector('#sopNewIn').value = '';
+          renderSop();
+        };
+
+        root.querySelector('#sopUncheckAll').onclick = () => {
+          const list = loadSop().map(i => ({ ...i, done: false }));
+          saveSop(list);
+          renderSop();
+          notify('รีเซ็ตเครื่องหมายติ๊กทั้งหมดแล้ว');
+        };
+
+        root.querySelector('#sopExport').onclick = () => {
+          const title = root.querySelector('#sopTitle').value.trim() || 'SOP Checklist';
+          const list = loadSop();
+          const lines = [title, '========================================', ...list.map((i, idx) => `${idx + 1}. [${i.done ? 'X' : ' '}] ${i.text}`)];
+          downloadBlob(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/plain;charset=utf-8' }), 'sop_checklist.txt');
+        };
+
+        renderSop();
+      },
+
+      'split-bill-calc': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field"><label>ยอดรวมค่าใช้จ่าย (บาท)</label><input type="number" id="sbTotal" class="input" value="2400" min="0" step="any"></div>
+            <div class="field" style="max-width:160px;"><label>จำนวนคนหาร (คน)</label><input type="number" id="sbPeople" class="input" value="4" min="1" step="1"></div>
+            <div class="field" style="max-width:170px;"><label>ค่าบริการ / ทิป (%)</label><input type="number" id="sbTip" class="input" value="0" min="0" max="100" step="any"></div>
+            <div class="field" style="max-width:180px;"><label>ปัดเศษต่อคน</label><select id="sbRound" class="select"><option value="exact">ไม่ปัดเศษ (ทศนิยม 2 ตำแหน่ง)</option><option value="1">ปัดเป็นบาทถ้วน</option><option value="10">ปัดขึ้นทีละ 10 บาท</option></select></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-val" id="sbGrand">2,400.00</div><div class="stat-lbl">ยอดรวมสุทธิ (บาท)</div></div>
+            <div class="stat-card"><div class="stat-val" id="sbPerPerson" style="color:var(--success);">600.00</div><div class="stat-lbl">ยอดจ่ายต่อคน (บาท)</div></div>
+            <div class="stat-card"><div class="stat-val" id="sbExtraTip">0.00</div><div class="stat-lbl">ยอดทิป / ค่าบริการรวม</div></div>
+          </div>
+          <div class="controls-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-secondary" id="sbCopy">📋 คัดลอกสรุปยอดหาร</button>
+          </div>
+        `;
+        let summaryTxt = '';
+        const fmt2 = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        const calcBill = () => {
+          const total = Math.max(0, parseFloat(root.querySelector('#sbTotal').value) || 0);
+          const people = Math.max(1, parseInt(root.querySelector('#sbPeople').value, 10) || 1);
+          const tipPct = Math.max(0, parseFloat(root.querySelector('#sbTip').value) || 0);
+          const roundMode = root.querySelector('#sbRound').value;
+
+          const tipAmt = total * (tipPct / 100);
+          const grand = total + tipAmt;
+          let perPerson = grand / people;
+          if (roundMode === '1') perPerson = Math.ceil(perPerson);
+          else if (roundMode === '10') perPerson = Math.ceil(perPerson / 10) * 10;
+
+          root.querySelector('#sbGrand').textContent = fmt2(grand) + ' บ.';
+          root.querySelector('#sbPerPerson').textContent = fmt2(perPerson) + ' บ.';
+          root.querySelector('#sbExtraTip').textContent = fmt2(tipAmt) + ' บ.';
+          summaryTxt = `สรุปหารค่าใช้จ่าย: ยอดตั้งต้น ${fmt2(total)} บ. + ค่าบริการ/ทิป ${fmt2(tipAmt)} บ. = สุทธิ ${fmt2(grand)} บ. | หาร ${people} คน ตกคนละ ${fmt2(perPerson)} บ.`;
+        };
+
+        ['#sbTotal', '#sbPeople', '#sbTip', '#sbRound'].forEach(s => root.querySelector(s).oninput = calcBill);
+        root.querySelector('#sbCopy').onclick = () => { navigator.clipboard?.writeText(summaryTxt); notify('คัดลอกสรุปยอดหารแล้ว!'); };
+        calcBill();
+      },
+
+      'contract-expiry-alert': (root) => {
+        const nextYear = new Date(Date.now() + 45 * 86400000).toISOString().split('T')[0];
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field"><label>ชื่อสัญญา / เอกสาร / ใบอนุญาต</label><input type="text" id="ceaName" class="input" value="สัญญาจ้างบริการรักษาความปลอดภัย"></div>
+            <div class="field" style="max-width:190px;"><label>วันหมดอายุ</label><input type="date" id="ceaExp" class="input" value="${nextYear}"></div>
+            <div class="field" style="max-width:180px;"><label>แจ้งเตือนล่วงหน้า (วัน)</label><input type="number" id="ceaWarnDays" class="input" value="30" min="1" max="365"></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card"><div class="stat-val" id="ceaDaysLeft">0 วัน</div><div class="stat-lbl">ระยะเวลาคงเหลือถึงวันหมดอายุ</div></div>
+            <div class="stat-card"><div class="stat-val" id="ceaStatus" style="font-size:18px;">-</div><div class="stat-lbl">สถานะการต่ออายุ</div></div>
+          </div>
+        `;
+        const calcExpiry = () => {
+          const expStr = root.querySelector('#ceaExp').value;
+          const warnDays = Math.max(1, parseInt(root.querySelector('#ceaWarnDays').value, 10) || 30);
+          if (!expStr) return;
+          const now = new Date();
+          const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const [y, m, d] = expStr.split('-').map(Number);
+          const expMid = new Date(y, (m || 1) - 1, d || 1);
+          const diffDays = Math.round((expMid - todayMid) / 86400000);
+
+          const daysEl = root.querySelector('#ceaDaysLeft');
+          const stEl = root.querySelector('#ceaStatus');
+
+          if (diffDays < 0) {
+            daysEl.textContent = `เลยกำหนด ${Math.abs(diffDays)} วัน`;
+            daysEl.style.color = 'var(--danger)';
+            stEl.textContent = '⚠️ หมดอายุแล้ว';
+            stEl.style.color = 'var(--danger)';
+          } else if (diffDays <= warnDays) {
+            daysEl.textContent = `${diffDays} วัน`;
+            daysEl.style.color = '#d97706';
+            stEl.textContent = `🔔 ใกล้หมดอายุ (ภายใน ${warnDays} วัน)`;
+            stEl.style.color = '#d97706';
+          } else {
+            daysEl.textContent = `${diffDays} วัน`;
+            daysEl.style.color = 'var(--success)';
+            stEl.textContent = '✅ อยู่ในระยะสัญญาปกติ';
+            stEl.style.color = 'var(--success)';
+          }
+        };
+        ['#ceaName', '#ceaExp', '#ceaWarnDays'].forEach(s => root.querySelector(s).oninput = calcExpiry);
+        calcExpiry();
+      },
+
+      'text-diff-compare': (root) => {
+        root.innerHTML = `
+          <div class="controls-row">
+            <div class="field"><label>ข้อความฉบับที่ 1 (ต้นฉบับ)</label><textarea id="tdLeft" class="textarea" placeholder="วางข้อความต้นฉบับ..."></textarea></div>
+            <div class="field"><label>ข้อความฉบับที่ 2 (ฉบับแก้ไข)</label><textarea id="tdRight" class="textarea" placeholder="วางข้อความฉบับแก้ไข..."></textarea></div>
+          </div>
+          <button type="button" class="btn btn-primary" id="tdRun">🔍 เปรียบเทียบความแตกต่างทีละบรรทัด</button>
+          <div id="tdOut" class="preview-box" style="text-align:left; display:none; font-family:monospace; font-size:13px;"></div>
+        `;
+        root.querySelector('#tdRun').onclick = () => {
+          const lLines = root.querySelector('#tdLeft').value.split(/\r?\n/);
+          const rLines = root.querySelector('#tdRight').value.split(/\r?\n/);
+          const maxLen = Math.max(lLines.length, rLines.length);
+          const out = root.querySelector('#tdOut');
+          out.style.display = 'block';
+          let diffCount = 0;
+          const rows = [];
+          for (let i = 0; i < maxLen; i++) {
+            const a = lLines[i] ?? '';
+            const b = rLines[i] ?? '';
+            if (a === b) {
+              rows.push(`<div style="padding:3px 8px; color:var(--muted);">  ${i + 1}: ${escapeHtml(a)}</div>`);
+            } else {
+              diffCount++;
+              if (a) rows.push(`<div style="padding:3px 8px; background:#fee2e2; color:#991b1b; border-radius:4px; margin:2px 0;">- ${i + 1}: ${escapeHtml(a)}</div>`);
+              if (b) rows.push(`<div style="padding:3px 8px; background:#dcfce7; color:#166534; border-radius:4px; margin:2px 0;">+ ${i + 1}: ${escapeHtml(b)}</div>`);
+            }
+          }
+          out.innerHTML = `<div style="font-family:var(--font); font-weight:800; color:var(--brand-dark); margin-bottom:8px;">พบจุดที่แตกต่างกันทั้งหมด ${diffCount} บรรทัด</div>` + rows.join('');
         };
       },
 
@@ -5948,7 +6971,7 @@ https://example.com/item-2
 
         root.querySelector('#ldNoRepeat').onchange = updateRemainInfo;
 
-        root.querySelector('#ldResetPool').onclick = () => {
+        const drawFromPool = (pool, noRepeat) => {
           const chosen = pool[cryptoRandInt(pool.length)];
           const doSpin = root.querySelector('#ldSpin').checked;
           const stageEl = root.querySelector('#ldStage');
@@ -5982,6 +7005,33 @@ https://example.com/item-2
               finalizeWinner();
             }
           }, 75);
+        };
+
+        root.querySelector('#ldDrawOne').onclick = () => {
+          if (isSpinning) return;
+          const items = getItems();
+          if (!items.length) return notify('กรุณากรอกรายชื่อก่อนสุ่ม', 'error');
+          const noRepeat = root.querySelector('#ldNoRepeat').checked;
+          const pool = noRepeat ? items.filter(name => !usedSet.has(name)) : items;
+          if (!pool.length) return notify('จับครบทุกรายชื่อในกองแล้ว กด "รีเซ็ตกอง" เพื่อเริ่มรอบใหม่', 'error');
+          drawFromPool(pool, noRepeat);
+        };
+
+        root.querySelector('#ldResetPool').onclick = () => {
+          if (spinTimer) { clearInterval(spinTimer); spinTimer = null; isSpinning = false; }
+          usedSet.clear();
+          updateRemainInfo();
+          root.querySelector('#ldStage').textContent = 'รีเซ็ตกองเรียบร้อย พร้อมสุ่ม!';
+          notify('รีเซ็ตกองรายชื่อแล้ว');
+        };
+
+        root.querySelector('#ldClearPoolKeepHist').onclick = () => {
+          if (spinTimer) { clearInterval(spinTimer); spinTimer = null; isSpinning = false; }
+          root.querySelector('#ldNames').value = '';
+          usedSet.clear();
+          updateRemainInfo();
+          root.querySelector('#ldStage').textContent = 'เคลียร์กองรายชื่อแล้ว (เก็บประวัติไว้)';
+          notify('เคลียร์กองรายชื่อแล้ว และเก็บประวัติการสุ่มไว้');
         };
 
         root.querySelector('#ldClearHistory').onclick = () => {
@@ -6219,8 +7269,8 @@ https://example.com/item-2
             if (mediaObjUrl) URL.revokeObjectURL(mediaObjUrl);
             mediaObjUrl = URL.createObjectURL(f);
             previewEl.innerHTML = isVideo
-              ? '<video controls src="' + mediaObjUrl + '" style="width:100%;max-height:220px;border-radius:8px"></video><div class="ms-file-tag">ไฟล์คลิป: ' + escapeHtml(f.name) + '</div>'
-              : '<audio controls src="' + mediaObjUrl + '" style="width:100%"></audio><div class="ms-file-tag">ไฟล์เสียง: ' + escapeHtml(f.name) + '</div>';
+              ? '<video controls src="' + mediaObjUrl + '" style="width:100%;max-height:220px;border-radius:8px"></video><div class="ms-file-tag">ไฟล์คลิป: ' + escapeHtml(f.name) + ' (' + formatBytes(f.size) + ')</div>'
+              : '<audio controls src="' + mediaObjUrl + '" style="width:100%"></audio><div class="ms-file-tag">ไฟล์เสียง: ' + escapeHtml(f.name) + ' (' + formatBytes(f.size) + ')</div>';
             notify('แนบไฟล์ ' + f.name + ' แล้ว สามารถเปิดฟัง/ดูและวางคำถอดเสียงเพื่อสรุปด่วนได้');
             return;
           }
@@ -6276,227 +7326,14 @@ https://example.com/item-2
           const actText = match ? match[0].trim() : '';
           copyTextSafe(actText, 'คัดลอกรายการ Action Items แล้ว!');
         };
-      },
 
-      'percent-calc': (root) => {
-        root.innerHTML = [
-          '<div class="ld-wrap">',
-            '<div class="ld-grid">',
-              '<div class="ld-col">',
-                '<div class="ld-title">1. หาค่า X% ของจำนวน Y (เช่น 15% ของ 2,500)</div>',
-                '<div class="ld-row">',
-                  '<input type="number" id="pc1P" class="input" style="width:110px" value="15" step="any">',
-                  '<span>% ของ</span>',
-                  '<input type="number" id="pc1V" class="input" style="width:140px" value="2500" step="any">',
-                '</div>',
-                '<div class="stat-card" style="margin-top:8px">',
-                  '<div class="stat-val" id="pc1Res">375.00</div>',
-                  '<div class="stat-lbl" id="pc1Sub">บวกเพิ่ม: 2,875.00 | หักส่วนลด: 2,125.00</div>',
-                '</div>',
-              '</div>',
-              '<div class="ld-col">',
-                '<div class="ld-title">2. หาว่า X คิดเป็นกี่ % ของ Y (สัดส่วนร้อยละ)</div>',
-                '<div class="ld-row">',
-                  '<input type="number" id="pc2A" class="input" style="width:120px" value="450" step="any">',
-                  '<span>เป็นกี่ % ของ</span>',
-                  '<input type="number" id="pc2B" class="input" style="width:120px" value="1800" step="any">',
-                '</div>',
-                '<div class="stat-card" style="margin-top:8px">',
-                  '<div class="stat-val" id="pc2Res">25.00%</div>',
-                  '<div class="stat-lbl" id="pc2Sub">ส่วนต่างที่เหลือ: 1,350.00 (75.00%)</div>',
-                '</div>',
-              '</div>',
-              '<div class="ld-col">',
-                '<div class="ld-title">3. อัตราการเปลี่ยนแปลง เพิ่มขึ้น / ลดลง (%)</div>',
-                '<div class="ld-row">',
-                  '<span>จากเดิม</span>',
-                  '<input type="number" id="pc3Old" class="input" style="width:115px" value="1200" step="any">',
-                  '<span>เป็น</span>',
-                  '<input type="number" id="pc3New" class="input" style="width:115px" value="1500" step="any">',
-                '</div>',
-                '<div class="stat-card" style="margin-top:8px">',
-                  '<div class="stat-val" id="pc3Res">+25.00%</div>',
-                  '<div class="stat-lbl" id="pc3Sub">เปลี่ยนแปลง: +300.00</div>',
-                '</div>',
-              '</div>',
-            '</div>',
-          '</div>'
-        ].join('');
-
-        const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-        const calc1 = () => {
-          const p = parseFloat(root.querySelector('#pc1P').value) || 0;
-          const v = parseFloat(root.querySelector('#pc1V').value) || 0;
-          const ans = (p / 100) * v;
-          root.querySelector('#pc1Res').textContent = fmt(ans);
-          root.querySelector('#pc1Sub').textContent = 'บวกเพิ่ม: ' + fmt(v + ans) + ' | หักส่วนลด: ' + fmt(v - ans);
+        root.querySelector('#msDownloadTxt').onclick = () => {
+          const outVal = root.querySelector('#msOutput').value || '';
+          if (!outVal.trim()) return notify('ยังไม่มีรายงานสรุปให้ดาวน์โหลด', 'error');
+          const safeTopic = (root.querySelector('#msTopic').value || 'meeting_summary').replace(/[^\w\u0E00-\u0E7F-]+/g, '_');
+          downloadBlob(new Blob(['\ufeff' + outVal], { type: 'text/plain;charset=utf-8' }), safeTopic + '.txt');
+          notify('ดาวน์โหลดรายงานสรุป (.txt) เรียบร้อย!');
         };
-
-        const calc2 = () => {
-          const a = parseFloat(root.querySelector('#pc2A').value) || 0;
-          const b = parseFloat(root.querySelector('#pc2B').value) || 0;
-          const pct = b !== 0 ? (a / b) * 100 : 0;
-          root.querySelector('#pc2Res').textContent = fmt(pct) + '%';
-          root.querySelector('#pc2Sub').textContent = 'ส่วนต่างที่เหลือ: ' + fmt(b - a) + ' (' + fmt(100 - pct) + '%)';
-        };
-
-        const calc3 = () => {
-          const oldV = parseFloat(root.querySelector('#pc3Old').value) || 0;
-          const newV = parseFloat(root.querySelector('#pc3New').value) || 0;
-          const diff = newV - oldV;
-          const pct = oldV !== 0 ? (diff / Math.abs(oldV)) * 100 : 0;
-          const sign = diff > 0 ? '+' : '';
-          const resEl = root.querySelector('#pc3Res');
-          resEl.textContent = sign + fmt(pct) + '%';
-          resEl.style.color = diff > 0 ? 'var(--success)' : (diff < 0 ? 'var(--danger)' : 'var(--brand-dark)');
-          root.querySelector('#pc3Sub').textContent = 'เปลี่ยนแปลง: ' + sign + fmt(diff);
-        };
-
-        ['#pc1P', '#pc1V'].forEach(id => root.querySelector(id).oninput = calc1);
-        ['#pc2A', '#pc2B'].forEach(id => root.querySelector(id).oninput = calc2);
-        ['#pc3Old', '#pc3New'].forEach(id => root.querySelector(id).oninput = calc3);
-
-        calc1();
-        calc2();
-        calc3();
-      },
-
-      'csv-table-converter': (root) => {
-        root.innerHTML = `
-          <textarea id="ctcIn" class="textarea" style="min-height:130px;">ห้อง,สถานะ,ยอดค้างชำระ
-62/0014,ชำระแล้ว,0
-62/0028,ค้างชำระ,3500
-62/0045,ค้างชำระ,1200</textarea>
-          <div class="controls-row" style="margin-top:10px;">
-            <button type="button" class="btn btn-primary" id="ctcRun">📊 แปลงเป็นตาราง & รูปแบบ</button>
-            <button type="button" class="btn btn-secondary" id="ctcMd">📋 คัดลอก Markdown</button>
-            <button type="button" class="btn btn-secondary" id="ctcTsv">📋 คัดลอก TSV (วางชีต)</button>
-          </div>
-          <div id="ctcTable" class="table-wrap"></div>
-          <textarea id="ctcOut" class="textarea" style="margin-top:10px; font-family:monospace;" readonly></textarea>
-        `;
-        const parseCsvRows = (raw) => raw.trim().split(/\r?\n/).filter(Boolean).map(line => line.split(',').map(cell => cell.trim().replace(/^"|"$/g, '')));
-        const renderAll = () => {
-          const rows = parseCsvRows(root.querySelector('#ctcIn').value);
-          if (!rows.length) return notify('กรุณากรอกข้อมูล CSV ก่อน', 'error');
-          const [head, ...body] = rows;
-          root.querySelector('#ctcTable').innerHTML = `<table><thead><tr>${head.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${head.map((_, i) => `<td>${escapeHtml(r[i] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-          const md = `| ${head.join(' | ')} |\n| ${head.map(() => '---').join(' | ')} |\n` + body.map(r => `| ${head.map((_, i) => r[i] ?? '').join(' | ')} |`).join('\n');
-          root.querySelector('#ctcOut').value = md;
-          return { head, body, md };
-        };
-        root.querySelector('#ctcRun').onclick = renderAll;
-        root.querySelector('#ctcMd').onclick = () => {
-          const res = renderAll();
-          if (res?.md) { navigator.clipboard?.writeText(res.md); notify('คัดลอกตาราง Markdown แล้ว!'); }
-        };
-        root.querySelector('#ctcTsv').onclick = () => {
-          const rows = parseCsvRows(root.querySelector('#ctcIn').value);
-          if (!rows.length) return;
-          const tsv = rows.map(r => r.join('\t')).join('\n');
-          navigator.clipboard?.writeText(tsv);
-          notify('คัดลอกรูปแบบ TSV สำหรับวางลง Excel/Sheets แล้ว!');
-        };
-        renderAll();
-      },
-
-      'unit-converter-pro': (root) => {
-        root.innerHTML = `
-          <div class="controls-row">
-            <div class="field" style="max-width:200px;"><label>หมวดหน่วยวัด</label><select id="ucCat" class="select"><option value="len">ความยาว (เมตร / ซม. / นิ้ว / ฟุต)</option><option value="wt">น้ำหนัก (กิโลกรัม / กรัม / ปอนด์)</option><option value="sz">ขนาดไฟล์ (MB / GB / KB)</option></select></div>
-            <div class="field"><label>ค่าที่ต้องการแปลง</label><input type="number" id="ucVal" class="input" value="100" step="any"></div>
-            <div class="field"><label>จากหน่วย</label><select id="ucFrom" class="select"></select></div>
-          </div>
-          <div id="ucGrid" class="stat-grid"></div>
-        `;
-        const defs = {
-          len: { label: 'เมตร', units: { m: 1, cm: 100, mm: 1000, km: 0.001, in: 39.3701, ft: 3.28084 }, names: { m: 'เมตร (m)', cm: 'เซนติเมตร (cm)', mm: 'มิลลิเมตร (mm)', km: 'กิโลเมตร (km)', in: 'นิ้ว (inch)', ft: 'ฟุต (feet)' } },
-          wt: { label: 'กิโลกรัม', units: { kg: 1, g: 1000, mg: 1000000, lb: 2.20462, oz: 35.274 }, names: { kg: 'กิโลกรัม (kg)', g: 'กรัม (g)', mg: 'มิลลิกรัม (mg)', lb: 'ปอนด์ (lb)', oz: 'ออนซ์ (oz)' } },
-          sz: { label: 'MB', units: { MB: 1, KB: 1024, B: 1048576, GB: 1 / 1024, TB: 1 / (1024 * 1024) }, names: { MB: 'Megabytes (MB)', KB: 'Kilobytes (KB)', B: 'Bytes (B)', GB: 'Gigabytes (GB)', TB: 'Terabytes (TB)' } }
-        };
-        const catSel = root.querySelector('#ucCat'), fromSel = root.querySelector('#ucFrom'), valIn = root.querySelector('#ucVal'), gridEl = root.querySelector('#ucGrid');
-        const fillUnits = () => {
-          const uObj = defs[catSel.value].names;
-          fromSel.innerHTML = Object.entries(uObj).map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`).join('');
-          calcUnits();
-        };
-        const calcUnits = () => {
-          const d = defs[catSel.value];
-          const v = parseFloat(valIn.value) || 0;
-          const baseVal = v / d.units[fromSel.value];
-          gridEl.innerHTML = Object.entries(d.names).map(([k, name]) => {
-            const converted = baseVal * d.units[k];
-            const formatted = Math.abs(converted) < 0.01 && converted !== 0 ? converted.toExponential(3) : Number(converted.toFixed(4)).toLocaleString('en-US', { maximumFractionDigits: 4 });
-            return `<div class="stat-card"><div class="stat-val" style="font-size:18px;">${escapeHtml(formatted)}</div><div class="stat-lbl">${escapeHtml(name)}</div></div>`;
-          }).join('');
-        };
-        catSel.onchange = fillUnits;
-        fromSel.onchange = calcUnits;
-        valIn.oninput = calcUnits;
-        fillUnits();
-      },
-
-      'schedule-planner': (root) => {
-        const SCH_KEY = 'my_tools_schedule_items_v1';
-        const loadSch = () => {
-          try { const d = JSON.parse(safeStorageGet(SCH_KEY, '[]')); return Array.isArray(d) ? d : []; } catch (_) { return []; }
-        };
-        const saveSch = (d) => safeStorageSet(SCH_KEY, JSON.stringify(d));
-        root.innerHTML = `
-          <div class="controls-row">
-            <div class="field" style="max-width:170px;"><label>วันที่</label><input type="date" id="spDate" class="input" value="${new Date().toISOString().split('T')[0]}"></div>
-            <div class="field" style="max-width:130px;"><label>เวลา</label><input type="time" id="spTime" class="input" value="09:30"></div>
-            <div class="field" style="flex:2;"><label>หัวข้อการนัดหมาย / งานที่ต้องส่ง</label><input type="text" id="spTask" class="input" placeholder="เช่น ส่งรายงานสรุปยอดประจำเดือน"></div>
-            <div class="field"><label>ผู้รับผิดชอบ</label><input type="text" id="spOwner" class="input" placeholder="เช่น ฝ่ายบัญชี"></div>
-            <button type="button" class="btn btn-primary" id="spAdd">➕ เพิ่มรายการ</button>
-          </div>
-          <div class="controls-row">
-            <button type="button" class="btn btn-secondary" id="spTxt">📥 ส่งออก (.TXT)</button>
-            <button type="button" class="btn btn-secondary" id="spCsv">📊 ส่งออก (.CSV)</button>
-            <button type="button" class="btn btn-danger" id="spClr">🗑️ ล้างทั้งหมด</button>
-          </div>
-          <div id="spWrap" class="table-wrap"></div>
-        `;
-        const renderSch = () => {
-          const items = loadSch().sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
-          const wrap = root.querySelector('#spWrap');
-          if (!items.length) { wrap.innerHTML = '<div style="padding:16px;text-align:center;color:var(--muted);">ยังไม่มีรายการนัดหมายหรือกำหนดการส่งงาน</div>'; return; }
-          wrap.innerHTML = `<table><thead><tr><th>วันที่</th><th>เวลา</th><th>รายการ</th><th>ผู้รับผิดชอบ</th><th>จัดการ</th></tr></thead><tbody>${items.map((it, i) => `<tr><td>${escapeHtml(it.date)}</td><td>${escapeHtml(it.time)}</td><td><b>${escapeHtml(it.task)}</b></td><td>${escapeHtml(it.owner || '-')}</td><td><button type="button" class="btn btn-danger" data-sp-del="${i}" style="padding:2px 8px;font-size:12px;">ลบ</button></td></tr>`).join('')}</tbody></table>`;
-          wrap.querySelectorAll('[data-sp-del]').forEach(btn => btn.onclick = () => {
-            const next = loadSch().filter((_, idx) => idx !== Number(btn.dataset.spDel));
-            saveSch(next);
-            renderSch();
-          });
-        };
-        root.querySelector('#spAdd').onclick = () => {
-          const task = root.querySelector('#spTask').value.trim();
-          if (!task) return notify('กรุณาระบุหัวข้อนัดหมายหรือกำหนดส่งงาน', 'error');
-          const next = loadSch();
-          next.push({
-            date: root.querySelector('#spDate').value,
-            time: root.querySelector('#spTime').value,
-            task,
-            owner: root.querySelector('#spOwner').value.trim()
-          });
-          saveSch(next);
-          root.querySelector('#spTask').value = '';
-          renderSch();
-          notify('เพิ่มรายการลงตารางกำหนดการแล้ว!');
-        };
-        root.querySelector('#spTxt').onclick = () => {
-          const txt = loadSch().map(it => `[${it.date} ${it.time}] ${it.task} (ผู้รับผิดชอบ: ${it.owner || '-'})`).join('\n');
-          if (!txt) return notify('ไม่มีข้อมูลให้ส่งออก', 'error');
-          downloadBlob(new Blob(['\ufeff' + txt], { type: 'text/plain;charset=utf-8' }), 'schedule.txt');
-        };
-        root.querySelector('#spCsv').onclick = () => {
-          const items = loadSch();
-          if (!items.length) return notify('ไม่มีข้อมูลให้ส่งออก', 'error');
-          const csv = ['วันที่,เวลา,รายการ,ผู้รับผิดชอบ', ...items.map(it => `"${it.date}","${it.time}","${it.task.replace(/"/g, '""')}","${(it.owner || '').replace(/"/g, '""')}"`)].join('\n');
-          downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }), 'schedule.csv');
-        };
-        root.querySelector('#spClr').onclick = () => { saveSch([]); renderSch(); };
-        renderSch();
       }
     };
 
@@ -6524,6 +7361,7 @@ https://example.com/item-2
       if (favs.has(id)) { favs.delete(id); notify('นำออกจากรายการโปรดแล้ว'); }
       else { favs.add(id); notify('เพิ่มในรายการโปรด ⭐ แล้ว!'); }
       safeStorageSet('my_tools_favs', JSON.stringify([...favs]));
+      renderTabs();
       renderQuickAccess();
       renderDirectory(searchInput.value);
     }
@@ -6563,7 +7401,12 @@ https://example.com/item-2
 
     function renderTabs() {
       tabsList.innerHTML = '';
-      const tabs = [{ id: 'all', title: `ทั้งหมด (${CATEGORIES.reduce((s, c) => s + c.tools.length, 0)})` }, ...CATEGORIES.map(cat => ({ id: cat.title, title: `${cat.title} (${cat.tools.length})` }))];
+      const favCount = getFavIds().length;
+      const tabs = [
+        { id: 'all', title: `ทั้งหมด (${CATEGORIES.reduce((s, c) => s + c.tools.length, 0)})` },
+        { id: '__favorites__', title: `⭐ รายการโปรด (${favCount})` },
+        ...CATEGORIES.map(cat => ({ id: cat.title, title: `${cat.title} (${cat.tools.length})` }))
+      ];
       tabs.forEach(t => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -6581,8 +7424,11 @@ https://example.com/item-2
 
       const favSet = new Set(getFavIds());
       CATEGORIES.forEach(cat => {
-        if (activeTab !== 'all' && cat.title !== activeTab) return;
-        const matched = cat.tools.filter(t => !q || t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q));
+        if (activeTab !== 'all' && activeTab !== '__favorites__' && cat.title !== activeTab) return;
+        const matched = cat.tools.filter(t => {
+          if (activeTab === '__favorites__' && !favSet.has(t.id)) return false;
+          return !q || t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q);
+        });
         if (!matched.length) return;
         totalVisible += matched.length;
 
@@ -6623,6 +7469,11 @@ https://example.com/item-2
       });
 
       emptySearch.style.display = totalVisible === 0 ? 'block' : 'none';
+      if (totalVisible === 0 && activeTab === '__favorites__' && !q) {
+        emptySearch.textContent = 'ยังไม่มีเครื่องมือในรายการโปรด กดปุ่ม ☆ บนการ์ดเครื่องมือใดก็ได้เพื่อปักหมุด';
+      } else if (totalVisible === 0) {
+        emptySearch.textContent = 'ไม่พบเครื่องมือที่ตรงกับคำค้นหา';
+      }
     }
 
     searchInput.addEventListener('input', e => renderDirectory(e.target.value));
@@ -6639,6 +7490,7 @@ https://example.com/item-2
       runCleanup();
       workspaceView.classList.remove('active');
       homeView.classList.remove('hidden');
+      renderTabs();
       renderQuickAccess();
       renderDirectory(searchInput.value);
     }
