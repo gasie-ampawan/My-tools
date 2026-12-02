@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d9488">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Working Tools">
@@ -8044,11 +8045,14 @@ https://example.com/item-2
     let deferredInstallPrompt = null;
     const pwaInstallBtn = document.getElementById('pwaInstallBtn');
     try {
+      const baseUrl = new URL('./', window.location.href).href;
+      const startUrl = window.location.href.split('#')[0];
       const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230d9488'/%3E%3Ctext x='256' y='345' font-size='280' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E";
       const manifestObj = {
         name: 'My Working Tools Ultimate',
         short_name: 'WorkingTools',
-        start_url: '.',
+        scope: baseUrl,
+        start_url: startUrl,
         display: 'standalone',
         background_color: '#f5f7fc',
         theme_color: '#0d9488',
@@ -8056,7 +8060,7 @@ https://example.com/item-2
       };
       const manifestLink = document.createElement('link');
       manifestLink.rel = 'manifest';
-      manifestLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' }));
+      manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
       document.head.appendChild(manifestLink);
     } catch (_) {}
 
