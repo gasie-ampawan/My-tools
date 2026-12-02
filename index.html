@@ -413,6 +413,42 @@
       a.remove();
     }
 
+    function copyToClipboard(text, successMsg = 'คัดลอกเรียบร้อยแล้ว!') {
+      const val = String(text ?? '');
+      if (!val) {
+        notify('ไม่มีข้อมูลสำหรับคัดลอก', 'error');
+        return false;
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, val.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) {
+          if (successMsg) notify(successMsg);
+          return true;
+        }
+      } catch (_) {}
+
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(val)
+          .then(() => { if (successMsg) notify(successMsg); })
+          .catch(() => notify('เบราว์เซอร์บล็อกการคัดลอกอัตโนมัติ กรุณากด Ctrl+C เพื่อคัดลอก', 'error'));
+        return true;
+      }
+      notify('เบราว์เซอร์บล็อกการคัดลอกอัตโนมัติ กรุณากด Ctrl+C เพื่อคัดลอก', 'error');
+      return false;
+    }
+
     function downloadBlob(blob, filename) {
       const url = URL.createObjectURL(blob);
       triggerDownload(url, filename);
@@ -1913,8 +1949,7 @@
           root.querySelector('#iclSwatch').style.background = hex;
           root.querySelector('#iclHex').value = hex;
           root.querySelector('#iclRgb').value = `rgb(${R}, ${G}, ${B})`;
-          navigator.clipboard?.writeText(hex);
-          notify(`คัดลอกรหัสสี ${hex} แล้ว!`);
+          copyToClipboard(hex, `คัดลอกรหัสสี ${hex} แล้ว!`);
         };
       },
 
@@ -4110,8 +4145,7 @@
         root.querySelector('#qsCopyRes').onclick = () => {
           const v = root.querySelector('#qsRes').value.trim();
           if (!v) return notify('ยังไม่มีผลลัพธ์สำหรับคัดลอก', 'error');
-          navigator.clipboard?.writeText(v);
-          notify('คัดลอกผลลัพธ์แล้ว!');
+          copyToClipboard(v, 'คัดลอกผลลัพธ์แล้ว!');
         };
         registerCleanup(stopCamera);
       },
@@ -4120,38 +4154,95 @@
         root.innerHTML = `
           <div class="controls-row">
             <div class="field" style="flex:2;"><label>วางลิงก์ URL ยาวที่นี่</label><input type="url" id="slIn" class="input" placeholder="https://example.com/very/long/url"></div>
+            <div class="field" style="max-width:190px;"><label>ผู้ให้บริการย่อลิงก์</label><select id="slProvider" class="select"><option value="isgd">is.gd (แนะนำ • สั้นมาก)</option><option value="vgd">v.gd (สำรอง 1)</option><option value="clckru">clck.ru (สำรอง 2)</option></select></div>
             <button type="button" class="btn btn-primary" id="slRun">🔗 ย่อลิงก์ & สร้าง QR</button>
           </div>
           <div class="controls-row">
-            <div class="field"><label>ลิงก์แบบย่อ</label><input type="text" id="slOut" class="input" readonly></div>
+            <div class="field"><label>ลิงก์แบบย่อ</label><input type="text" id="slOut" class="input" readonly placeholder="ผลลัพธ์ลิงก์สั้นจะแสดงที่นี่..."></div>
             <button type="button" class="btn btn-secondary" id="slCopy">📋 คัดลอกลิงก์</button>
             <button type="button" class="btn btn-secondary" id="slDlQr" disabled>📥 โหลด QR</button>
           </div>
+          <div id="slStatus" style="font-size:12.5px; margin-bottom:8px; color:var(--muted);"></div>
           <canvas id="slC" width="180" height="180" style="display:none; margin-top:10px; border-radius:10px;"></canvas>
         `;
+
+        const tryShortenViaApis = async (longUrl, preferred) => {
+          const enc = encodeURIComponent(longUrl);
+          const endpoints = {
+            isgd: async () => {
+              const r = await fetch(`https://is.gd/create.php?format=json&url=${enc}`);
+              if (!r.ok) throw new Error('is.gd error');
+              const d = await r.json();
+              if (d && d.shorturl) return d.shorturl.trim();
+              throw new Error(d?.errormessage || 'is.gd failed');
+            },
+            vgd: async () => {
+              const r = await fetch(`https://v.gd/create.php?format=json&url=${enc}`);
+              if (!r.ok) throw new Error('v.gd error');
+              const d = await r.json();
+              if (d && d.shorturl) return d.shorturl.trim();
+              throw new Error(d?.errormessage || 'v.gd failed');
+            },
+            clckru: async () => {
+              const r = await fetch(`https://clck.ru/--?url=${enc}`);
+              if (!r.ok) throw new Error('clck.ru error');
+              const txt = (await r.text()).trim();
+              if (/^https?:\/\//i.test(txt)) return txt;
+              throw new Error('clck.ru invalid');
+            }
+          };
+
+          const order = [preferred, ...Object.keys(endpoints).filter(k => k !== preferred)];
+          for (const key of order) {
+            try {
+              const resUrl = await endpoints[key]();
+              if (resUrl && resUrl !== longUrl) return { url: resUrl, provider: key };
+            } catch (_) {}
+          }
+          return null;
+        };
+
         root.querySelector('#slRun').onclick = async () => {
           let url = root.querySelector('#slIn').value.trim();
           if (!url) return notify('กรุณากรอก URL ก่อน', 'error');
           if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
-          let shortUrl = url;
-          try {
-            const res = await fetch(`https://tinyurl.com/api-create.php?url=${encodeURIComponent(url)}`);
-            if (res.ok) shortUrl = (await res.text()).trim() || url;
-          } catch (_) {
-            shortUrl = url;
-          }
-          root.querySelector('#slOut').value = shortUrl;
-          const qr = window.qrcode(0, 'M'); qr.addData(shortUrl); qr.make();
+
+          const runBtn = root.querySelector('#slRun');
+          const statusEl = root.querySelector('#slStatus');
+          const preferred = root.querySelector('#slProvider').value;
+
+          runBtn.disabled = true;
+          statusEl.style.color = 'var(--brand-dark)';
+          statusEl.textContent = '⏳ กำลังติดต่อผู้ให้บริการย่อลิงก์...';
+
+          const result = await tryShortenViaApis(url, preferred);
+          runBtn.disabled = false;
+
+          const finalUrl = result ? result.url : url;
+          root.querySelector('#slOut').value = finalUrl;
+
+          const qr = window.qrcode(0, 'M');
+          qr.addData(finalUrl);
+          qr.make();
           const c = root.querySelector('#slC'), ctx = c.getContext('2d'), sz = 180 / qr.getModuleCount();
           ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 180, 180); ctx.fillStyle = '#0f172a';
           for (let r = 0; r < qr.getModuleCount(); r++) for (let col = 0; col < qr.getModuleCount(); col++) if (qr.isDark(r, col)) ctx.fillRect(col * sz, r * sz, Math.ceil(sz), Math.ceil(sz));
           c.style.display = 'block';
           root.querySelector('#slDlQr').disabled = false;
-          notify('สร้างลิงก์ย่อและ QR Code สำเร็จ!');
+
+          if (result) {
+            statusEl.style.color = 'var(--success)';
+            statusEl.textContent = `✅ ย่อลิงก์สำเร็จ (${url.length} → ${finalUrl.length} ตัวอักษร) พร้อมสร้าง QR Code แล้ว`;
+            notify('ย่อลิงก์ให้สั้นลงและสร้าง QR Code สำเร็จ!');
+          } else {
+            statusEl.style.color = '#d97706';
+            statusEl.textContent = '⚠️ ไม่สามารถเชื่อมต่อบริการย่อลิงก์ภายนอกได้ในขณะนี้ (อาจติดบล็อกเครือข่าย/CORS) จึงแสดงลิงก์เดิมพร้อม QR Code ให้แทน';
+            notify('ไม่สามารถย่อลิงก์ภายนอกได้ ระบบสร้าง QR Code จากลิงก์เดิมให้แทน', 'error');
+          }
         };
         root.querySelector('#slCopy').onclick = () => {
           const v = root.querySelector('#slOut').value;
-          if (v) { navigator.clipboard?.writeText(v); notify('คัดลอกลิงก์แล้ว!'); }
+          if (v) copyToClipboard(v, 'คัดลอกลิงก์แล้ว!');
         };
         root.querySelector('#slDlQr').onclick = () => {
           const c = root.querySelector('#slC');
@@ -4324,8 +4415,7 @@ https://example.com/item-2
         root.querySelector('#trSpeak').onclick = () => speakText(outArea.value.trim(), toSel.value);
         root.querySelector('#trCopy').onclick = () => {
           if (!outArea.value.trim()) return notify('ยังไม่มีคำแปลให้คัดลอก', 'error');
-          navigator.clipboard?.writeText(outArea.value);
-          notify('คัดลอกคำแปลแล้ว!');
+          copyToClipboard(outArea.value, 'คัดลอกคำแปลแล้ว!');
         };
       },
 
@@ -4685,7 +4775,7 @@ https://example.com/item-2
         };
         root.querySelector('#apCopy').onclick = () => {
           const v = root.querySelector('#apOut').value;
-          if (v) { navigator.clipboard?.writeText(v); notify('คัดลอก Prompt แล้ว!'); }
+          if (v) copyToClipboard(v, 'คัดลอก Prompt แล้ว!');
         };
         root.querySelector('#apDl').onclick = () => {
           const v = root.querySelector('#apOut').value.trim();
@@ -4754,7 +4844,7 @@ https://example.com/item-2
             .replace(/([A-Za-z0-9])([\u0E00-\u0E7F])/g, '$1 $2');
         };
         root.querySelector('#tnfCopy').onclick = () => {
-          if (outEl.value) { navigator.clipboard?.writeText(outEl.value); notify('คัดลอกผลลัพธ์แล้ว!'); }
+          if (outEl.value) copyToClipboard(outEl.value, 'คัดลอกผลลัพธ์แล้ว!');
         };
       },
 
@@ -4781,7 +4871,7 @@ https://example.com/item-2
           updateMeta(outEl.value);
         };
         root.querySelector('#chcCopy').onclick = () => {
-          if (outEl.value) { navigator.clipboard?.writeText(outEl.value); notify('คัดลอกข้อความแล้ว!'); }
+          if (outEl.value) copyToClipboard(outEl.value, 'คัดลอกข้อความแล้ว!');
         };
       },
 
@@ -4908,7 +4998,7 @@ https://example.com/item-2
         };
         root.querySelector('#ocrCopy').onclick = () => {
           const v = root.querySelector('#ocrOut').value;
-          if (v) { navigator.clipboard?.writeText(v); notify('คัดลอกข้อความแล้ว!'); }
+          if (v) copyToClipboard(v, 'คัดลอกข้อความแล้ว!');
         };
       },
 
@@ -4944,7 +5034,7 @@ https://example.com/item-2
             const card = document.createElement('div');
             card.style.cssText = 'border:1.5px solid var(--border); border-radius:12px; padding:14px; background:#fff;';
             card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><b>${escapeHtml(f.title)}</b><button type="button" class="btn btn-secondary" style="padding:5px 12px; font-size:12px;">📋 คัดลอกสูตร</button></div><code style="display:inline-block; margin:6px 0; padding:4px 8px; background:var(--brand-soft); color:var(--brand-dark); border-radius:6px;">${escapeHtml(f.code)}</code><div style="font-size:12.5px; color:var(--muted);">${escapeHtml(f.desc)}</div>`;
-            card.querySelector('button').onclick = () => { navigator.clipboard?.writeText(f.code); notify('คัดลอกสูตร Excel แล้ว!'); };
+            card.querySelector('button').onclick = () => copyToClipboard(f.code, 'คัดลอกสูตร Excel แล้ว!');
             wrap.appendChild(card);
           });
         };
@@ -5114,7 +5204,7 @@ https://example.com/item-2
         };
         root.querySelector('#prCopy').onclick = () => {
           const v = root.querySelector('#prOut').value;
-          if (v) { navigator.clipboard?.writeText(v); notify('คัดลอกข้อความประกาศแล้ว!'); }
+          if (v) copyToClipboard(v, 'คัดลอกข้อความประกาศแล้ว!');
         };
         root.querySelector('#prGen').click();
       },
@@ -5148,7 +5238,7 @@ https://example.com/item-2
         };
         ['#pgLen', '#pgUpper', '#pgNum', '#pgSym'].forEach(s => root.querySelector(s).onchange = gen);
         root.querySelector('#pgRun').onclick = gen;
-        root.querySelector('#pgCopy').onclick = () => { navigator.clipboard?.writeText(root.querySelector('#pgOut').value); notify('คัดลอกรหัสผ่านแล้ว!'); };
+        root.querySelector('#pgCopy').onclick = () => copyToClipboard(root.querySelector('#pgOut').value, 'คัดลอกรหัสผ่านแล้ว!');
         gen();
       },
 
@@ -5327,8 +5417,7 @@ https://example.com/item-2
           btn.disabled = false;
         };
         root.querySelector('#nawCopy').onclick = () => {
-          navigator.clipboard?.writeText(root.querySelector('#nawOut').textContent);
-          notify('คัดลอกเนื้อเรื่องแล้ว!');
+          copyToClipboard(root.querySelector('#nawOut').textContent, 'คัดลอกเนื้อเรื่องแล้ว!');
         };
       },
 
@@ -5402,7 +5491,7 @@ https://example.com/item-2
           const list = db[root.querySelector('#nnT').value];
           root.querySelector('#nnVal').textContent = list[Math.floor(Math.random() * list.length)];
         };
-        root.querySelector('#nnCopy').onclick = () => { navigator.clipboard?.writeText(root.querySelector('#nnVal').textContent); notify('คัดลอกชื่อแล้ว!'); };
+        root.querySelector('#nnCopy').onclick = () => copyToClipboard(root.querySelector('#nnVal').textContent, 'คัดลอกชื่อแล้ว!');
       },
 
       'timeline-outliner': (root) => {
@@ -5440,7 +5529,7 @@ https://example.com/item-2
           const row = document.createElement('div');
           row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 16px; border:1px solid var(--border); border-radius:10px; background:#fff;';
           row.innerHTML = `<span>${escapeHtml(p)}</span><button type="button" class="btn btn-secondary" style="padding:5px 12px; font-size:12px; flex-shrink:0;">📋 คัดลอก</button>`;
-          row.querySelector('button').onclick = () => { navigator.clipboard?.writeText(p); notify('คัดลอกประโยคแล้ว!'); };
+          row.querySelector('button').onclick = () => copyToClipboard(p, 'คัดลอกประโยคแล้ว!');
           wrap.appendChild(row);
         });
       },
@@ -5714,7 +5803,7 @@ https://example.com/item-2
         };
 
         root.querySelectorAll('input, select').forEach(el => el.oninput = calc);
-        root.querySelector('#txCopySum').onclick = () => { navigator.clipboard?.writeText(lastSummaryText); notify('คัดลอกสรุปจำลองยื่นภาษีแล้ว!'); };
+        root.querySelector('#txCopySum').onclick = () => copyToClipboard(lastSummaryText, 'คัดลอกสรุปจำลองยื่นภาษีแล้ว!');
         root.querySelector('#txDlSum').onclick = () => downloadBlob(new Blob(['\ufeff' + lastSummaryText], { type: 'text/plain;charset=utf-8' }), 'personal_tax_summary.txt');
         calc();
       },
@@ -6414,8 +6503,7 @@ https://example.com/item-2
 
         root.querySelector('#ddCopyKpi').onclick = () => {
           if (!latestKpiSummaryText) return notify('ยังไม่มีข้อมูลสรุปให้คัดลอก', 'error');
-          navigator.clipboard?.writeText(latestKpiSummaryText);
-          notify('คัดลอกสรุปตัวเลข KPI แล้ว!');
+          copyToClipboard(latestKpiSummaryText, 'คัดลอกสรุปตัวเลข KPI แล้ว!');
         };
 
         root.querySelector('#ddDl').onclick = () => triggerDownload(c.toDataURL('image/png'), 'dashboard_chart.png');
@@ -6544,14 +6632,13 @@ https://example.com/item-2
         root.querySelector('#ctcRun').onclick = renderAll;
         root.querySelector('#ctcMd').onclick = () => {
           const res = renderAll();
-          if (res?.md) { navigator.clipboard?.writeText(res.md); notify('คัดลอกตาราง Markdown แล้ว!'); }
+          if (res?.md) copyToClipboard(res.md, 'คัดลอกตาราง Markdown แล้ว!');
         };
         root.querySelector('#ctcTsv').onclick = () => {
           const rows = parseCsvRows(root.querySelector('#ctcIn').value);
           if (!rows.length) return;
           const tsv = rows.map(r => r.join('\t')).join('\n');
-          navigator.clipboard?.writeText(tsv);
-          notify('คัดลอกรูปแบบ TSV สำหรับวางลง Excel/Sheets แล้ว!');
+          copyToClipboard(tsv, 'คัดลอกรูปแบบ TSV สำหรับวางลง Excel/Sheets แล้ว!');
         };
         renderAll();
       },
@@ -6775,7 +6862,7 @@ https://example.com/item-2
         };
 
         ['#sbTotal', '#sbPeople', '#sbTip', '#sbRound'].forEach(s => root.querySelector(s).oninput = calcBill);
-        root.querySelector('#sbCopy').onclick = () => { navigator.clipboard?.writeText(summaryTxt); notify('คัดลอกสรุปยอดหารแล้ว!'); };
+        root.querySelector('#sbCopy').onclick = () => copyToClipboard(summaryTxt, 'คัดลอกสรุปยอดหารแล้ว!');
         calcBill();
       },
 
@@ -6944,23 +7031,7 @@ https://example.com/item-2
         };
 
         const copyTextSafe = async (text, successMsg) => {
-          if (!text) return notify('ไม่มีข้อมูลสำหรับคัดลอก', 'error');
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              await navigator.clipboard.writeText(text);
-              notify(successMsg);
-              return;
-            }
-          } catch (_) {}
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          notify(successMsg);
+          copyToClipboard(text, successMsg);
         };
 
         root.querySelector('#ldNames').oninput = () => {
@@ -7226,23 +7297,7 @@ https://example.com/item-2
         };
 
         const copyTextSafe = async (text, msg) => {
-          if (!text) return notify('ไม่มีข้อความสำหรับคัดลอก', 'error');
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              await navigator.clipboard.writeText(text);
-              notify(msg);
-              return;
-            }
-          } catch (_) {}
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          notify(msg);
+          copyToClipboard(text, msg);
         };
 
         registerCleanup(() => {
