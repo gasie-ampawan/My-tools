@@ -8044,45 +8044,129 @@ https://example.com/item-2
     // PWA Manifest & Install Prompt Setup
     let deferredInstallPrompt = null;
     const pwaInstallBtn = document.getElementById('pwaInstallBtn');
+
+    function createPwaPngIcon(size) {
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const r = Math.round(size * 0.22);
+      ctx.fillStyle = '#0d9488';
+      ctx.beginPath();
+      ctx.moveTo(r, 0);
+      ctx.lineTo(size - r, 0);
+      ctx.quadraticCurveTo(size, 0, size, r);
+      ctx.lineTo(size, size - r);
+      ctx.quadraticCurveTo(size, size, size - r, size);
+      ctx.lineTo(r, size);
+      ctx.quadraticCurveTo(0, size, 0, size - r);
+      ctx.lineTo(0, r);
+      ctx.quadraticCurveTo(0, 0, r, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${Math.round(size * 0.56)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('U', size / 2, size * 0.53);
+      return c.toDataURL('image/png');
+    }
+
     try {
-      const baseUrl = new URL('./', window.location.href).href;
-      const startUrl = window.location.href.split('#')[0];
-      const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230d9488'/%3E%3Ctext x='256' y='345' font-size='280' font-family='sans-serif' font-weight='bold' fill='white' text-anchor='middle'%3EU%3C/text%3E%3C/svg%3E";
-      const manifestObj = {
-        name: 'My Working Tools Ultimate',
-        short_name: 'WorkingTools',
-        scope: baseUrl,
-        start_url: startUrl,
-        display: 'standalone',
-        background_color: '#f5f7fc',
-        theme_color: '#0d9488',
-        icons: [{ src: iconSvg, sizes: '512x512', type: 'image/svg+xml' }]
-      };
-      const manifestLink = document.createElement('link');
-      manifestLink.rel = 'manifest';
-      manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-      document.head.appendChild(manifestLink);
+      const isHttp = /^https?:$/i.test(window.location.protocol);
+      if (isHttp) {
+        const baseUrl = new URL('./', window.location.href).href;
+        const startUrl = window.location.href.split('#')[0];
+        const icon192 = createPwaPngIcon(192);
+        const icon512 = createPwaPngIcon(512);
+        const manifestObj = {
+          id: startUrl,
+          name: 'My Working Tools Ultimate',
+          short_name: 'WorkingTools',
+          scope: baseUrl,
+          start_url: startUrl,
+          display: 'standalone',
+          background_color: '#f5f7fc',
+          theme_color: '#0d9488',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+        document.head.appendChild(manifestLink);
+
+        if ('serviceWorker' in navigator && (window.isSecureContext || window.location.hostname === 'localhost')) {
+          const swCode = `
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', (e) => {});
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      }
     } catch (_) {}
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
+      if (pwaInstallBtn) {
+        pwaInstallBtn.style.background = 'var(--brand-soft)';
+        pwaInstallBtn.style.borderColor = 'var(--brand)';
+        pwaInstallBtn.style.color = 'var(--brand-dark)';
+        pwaInstallBtn.textContent = '📲 ติดตั้งแอปลงเครื่อง';
+      }
     });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      notify('ติดตั้งแอปพลิเคชันเรียบร้อยแล้ว!');
+    });
+
+    function showInstallGuideModal() {
+      const existing = document.getElementById('pwaGuideModal');
+      if (existing) existing.remove();
+      const isFileProto = window.location.protocol === 'file:';
+      const isInIframe = window.self !== window.top;
+      const modal = document.createElement('div');
+      modal.id = 'pwaGuideModal';
+      modal.className = 'popup-overlay open';
+      modal.innerHTML = `
+        <div class="popup-box" style="max-width:520px;">
+          <div class="popup-header">
+            <div style="font-weight:800; font-size:16px; color:var(--brand-dark);">📲 วิธีติดตั้งเป็นแอปพลิเคชัน (App)</div>
+            <button type="button" class="btn btn-secondary" id="closePwaGuideBtn" style="padding:5px 12px;">✕ ปิด</button>
+          </div>
+          <div style="padding:20px 22px; font-size:13.5px; line-height:1.7;">
+            ${isInIframe ? '<div style="padding:10px 12px; border-radius:10px; background:#fef3c7; color:#92400e; font-weight:700; margin-bottom:12px;">⚠️ ขณะนี้คุณกำลังเปิดหน้าเว็บในกรอบตัวอย่าง (Preview/iFrame) เบราว์เซอร์จะไม่อนุญาตให้ติดตั้งแอปจากในกรอบนี้ กรุณาเปิดลิงก์เว็บในแท็บเต็มหน้าจอก่อนครับ</div>' : ''}
+            ${isFileProto ? '<div style="padding:10px 12px; border-radius:10px; background:#fef3c7; color:#92400e; font-weight:700; margin-bottom:12px;">⚠️ ขณะนี้เปิดจากไฟล์ในเครื่อง (file://) หากต้องการติดตั้งเป็นแอปบนมือถือ ต้องอัปโหลดไฟล์นี้ขึ้นโฮสต์ HTTPS (เช่น GitHub Pages) ก่อนครับ</div>' : ''}
+            <p style="margin:0 0 8px;"><b>1. บนคอมพิวเตอร์ (Chrome / Edge):</b><br>คลิกที่เมนู <b>⋮ (มุมขวาบน)</b> → เลือก <b>บันทึกและแชร์ (Save and share)</b> → <b>ติดตั้งหน้านี้เป็นแอป (Install page as app)</b> หรือกดไอคอนรูปจอคอมพิวเตอร์มีลูกศรลงที่แถบช่องพิมพ์ URL</p>
+            <p style="margin:0 0 8px;"><b>2. บนมือถือ Android (Chrome):</b><br>กดเมนู <b>⋮ (มุมขวาบน)</b> → เลือก <b>เพิ่มลงในหน้าจอหลัก (Add to Home screen)</b> → เลือก <b>ติดตั้ง (Install)</b></p>
+            <p style="margin:0;"><b>3. บน iPhone / iPad (Safari):</b><br>กดปุ่ม <b>แชร์ (Share สี่เหลี่ยมมีลูกศรชี้ขึ้น)</b> → เลื่อนลงแล้วกด <b>เพิ่มไปยังหน้าจอโฮม (Add to Home Screen)</b></p>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      modal.querySelector('#closePwaGuideBtn').onclick = () => modal.remove();
+      modal.onclick = (ev) => { if (ev.target === modal) modal.remove(); };
+    }
 
     if (pwaInstallBtn) {
       pwaInstallBtn.onclick = async () => {
         if (deferredInstallPrompt) {
           deferredInstallPrompt.prompt();
-          await deferredInstallPrompt.userChoice;
-          deferredInstallPrompt = null;
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            deferredInstallPrompt = null;
+          }
           return;
         }
-        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-        notify(
-          isIOS
-            ? 'บน iPhone/iPad: กดปุ่ม "แชร์ (Share)" ด้านล่าง แล้วเลือก "เพิ่มไปยังหน้าจอโฮม"'
-            : 'เปิดไฟล์ผ่าน HTTPS (เช่น GitHub Pages) แล้วกดไอคอนติดตั้งแอปที่แถบ URL ของเบราว์เซอร์ได้เลยครับ'
-        );
+        showInstallGuideModal();
       };
     }
   </script>
