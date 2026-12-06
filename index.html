@@ -1,3 +1,4 @@
+```html
 <!doctype html>
 <html lang="th">
 <head>
@@ -3794,41 +3795,170 @@
           '<label class="dropzone" id="prDropzone">',
             '<input type="file" id="prFile" accept="application/pdf">',
             '<div class="dropzone-title">ลากไฟล์ PDF มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</div>',
-            '<div class="dropzone-sub">ดูตัวอย่างองศาการหมุนหน้าแรกก่อนบันทึกไฟล์ PDF ใหม่</div>',
+            '<div class="dropzone-sub">แสดงภาพตัวอย่างหน้า PDF ทันทีที่เลือกไฟล์ เพื่อให้ดูและเลือกหน้าที่ต้องการหมุนได้ชัดเจน</div>',
           '</label>',
+          '<div id="prNotice"></div>',
           '<div class="controls-row">',
-            '<div class="field" style="max-width:220px;"><label>องศาการหมุน</label><select id="prDeg" class="select"><option value="90">หมุนขวา 90°</option><option value="180">กลับหัว 180°</option><option value="270">หมุนซ้าย 270°</option></select></div>',
-            '<button type="button" class="btn btn-primary" id="prRun">🔄 หมุนและดาวน์โหลด</button>',
+            '<div class="field" style="max-width:200px;"><label>ขอบเขตหน้าที่ต้องการหมุน</label><select id="prScope" class="select"><option value="selected">เลือกเฉพาะบางหน้า (แนะนำ)</option><option value="all">หมุนทุกหน้า (All Pages)</option></select></div>',
+            '<div class="field" id="prPagesWrap"><label>เลขหน้าที่เลือก (เช่น 1, 3, 5-7)</label><input type="text" id="prPagesInput" class="input" placeholder="คลิกที่ภาพตัวอย่างหน้าด้านล่าง หรือพิมพ์เลขหน้า"></div>',
+            '<div class="field" style="max-width:200px;"><label>องศาการหมุน</label><select id="prDeg" class="select"><option value="90">หมุนขวา 90°</option><option value="180">กลับหัว 180°</option><option value="270">หมุนซ้าย 270°</option></select></div>',
+            '<button type="button" class="btn btn-secondary" id="prApplySel" style="display:none;">🔄 หมุนหน้าที่เลือกในพรีวิว</button>',
+            '<button type="button" class="btn btn-primary" id="prRun">💾 บันทึกและดาวน์โหลด PDF</button>',
           '</div>',
-          '<div class="preview-box" id="prPreviewBox" style="display:none;"><canvas id="prC" style="max-width:100%; max-height:240px; border-radius:6px; transition:transform 0.2s;"></canvas></div>'
+          '<div class="controls-row" id="prQuickSelBar" style="display:none; margin-top:-6px;">',
+            '<button type="button" class="btn btn-secondary" id="prSelAll" style="padding:4px 10px; font-size:12px;">เลือกทุกหน้า</button>',
+            '<button type="button" class="btn btn-secondary" id="prSelOdd" style="padding:4px 10px; font-size:12px;">เฉพาะหน้าคี่</button>',
+            '<button type="button" class="btn btn-secondary" id="prSelEven" style="padding:4px 10px; font-size:12px;">เฉพาะหน้าคู่</button>',
+            '<button type="button" class="btn btn-secondary" id="prSelClear" style="padding:4px 10px; font-size:12px;">ล้างการเลือก</button>',
+            '<button type="button" class="btn btn-secondary" id="prResetRot" style="padding:4px 10px; font-size:12px;">↺ รีเซ็ตองศาทั้งหมด</button>',
+          '</div>',
+          '<div id="prGridHint" style="display:none; font-size:12.5px; font-weight:700; color:var(--brand-dark); margin-top:4px;">📄 ภาพตัวอย่างหน้าเอกสาร (คลิกที่หน้าเพื่อเลือก/ยกเลิก หรือกดปุ่ม ↻ เพื่อหมุนทีละหน้า):</div>',
+          '<div id="prGrid" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(195px,1fr)); gap:14px; margin-top:10px;"></div>',
+          '<div class="popup-overlay" id="prZoomModal" role="dialog" aria-modal="true">',
+            '<div class="popup-box" style="max-width:760px;">',
+              '<div class="popup-header">',
+                '<div id="prZoomTitle" style="font-weight:800; font-size:15px; color:var(--brand-dark);">ตัวอย่างหน้าเอกสาร</div>',
+                '<div style="display:flex; gap:8px;">',
+                  '<button type="button" class="btn btn-primary" id="prZoomRotBtn" style="padding:5px 12px; font-size:12.5px;">↻ หมุนหน้านี้ +90°</button>',
+                  '<button type="button" class="btn btn-secondary" id="prZoomCloseBtn" style="padding:5px 12px; font-size:12.5px;">✕ ปิด</button>',
+                '</div>',
+              '</div>',
+              '<div style="padding:18px; overflow:auto; text-align:center; background:#f8fafc;">',
+                '<canvas id="prZoomCanvas" style="max-width:100%; max-height:68vh; border-radius:8px; border:1px solid var(--border); transition:transform 0.2s;"></canvas>',
+              '</div>',
+            '</div>',
+          '</div>'
         ].join('');
 
         let srcBytes = null;
+        let totalPages = 0;
+        let pageRotations = [];
+        let selectedSet = new Set();
+        let zoomPageIdx = 0;
 
-        const updatePreviewAngle = () => {
-          const deg = parseInt(root.querySelector('#prDeg').value, 10) || 0;
-          const c = root.querySelector('#prC');
-          if (c) c.style.transform = 'rotate(' + deg + 'deg)';
+        const parsePageRanges = (raw, maxPage) => {
+          const out = new Set();
+          String(raw || '').split(',').forEach(part => {
+            const trimmed = part.trim();
+            if (!trimmed) return;
+            const rangeMatch = trimmed.match(/^(\d+)\s*-\s*(\d+)$/);
+            if (rangeMatch) {
+              const a = Math.max(1, parseInt(rangeMatch[1], 10));
+              const b = Math.min(maxPage, parseInt(rangeMatch[2], 10));
+              for (let p = Math.min(a, b); p <= Math.max(a, b); p++) out.add(p - 1);
+            } else {
+              const num = parseInt(trimmed, 10);
+              if (num >= 1 && num <= maxPage) out.add(num - 1);
+            }
+          });
+          return out;
         };
 
-        const loadRotateFile = async (f) => {
-          if (!f || (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name))) {
-            return notify('กรุณาเลือกหรือลากไฟล์ .PDF เท่านั้น', 'error');
+        const syncInputFromSet = () => {
+          const sorted = [...selectedSet].filter(i => i >= 0 && i < totalPages).sort((a, b) => a - b);
+          root.querySelector('#prPagesInput').value = sorted.map(i => i + 1).join(', ');
+        };
+
+        const syncVisualCards = () => {
+          const isSelectedMode = root.querySelector('#prScope').value === 'selected';
+          const globalDeg = parseInt(root.querySelector('#prDeg').value, 10) || 0;
+          root.querySelectorAll('.pr-card[data-idx]').forEach(card => {
+            const idx = Number(card.dataset.idx);
+            const isSel = selectedSet.has(idx);
+            const effectiveDeg = isSelectedMode ? pageRotations[idx] : ((pageRotations[idx] + globalDeg) % 360);
+            card.style.borderColor = (isSelectedMode && isSel) ? 'var(--brand)' : 'var(--border)';
+            card.style.background = (isSelectedMode && isSel) ? 'var(--brand-soft)' : 'var(--surface)';
+            const cvs = card.querySelector('canvas');
+            if (cvs) cvs.style.transform = `rotate(${effectiveDeg}deg)`;
+            const badge = card.querySelector('[data-deg-badge]');
+            if (badge) badge.textContent = effectiveDeg ? `หมุน ${effectiveDeg}°` : 'ต้นฉบับ 0°';
+            const chk = card.querySelector('[data-sel-badge]');
+            if (chk) {
+              chk.textContent = isSel ? '✓ เลือกแล้ว' : 'คลิกเลือก';
+              chk.style.background = isSel ? 'var(--brand)' : 'transparent';
+              chk.style.color = isSel ? '#fff' : 'var(--muted)';
+            }
+          });
+        };
+
+        const updateScopeUI = () => {
+          const isSelectedMode = root.querySelector('#prScope').value === 'selected';
+          root.querySelector('#prPagesWrap').style.display = isSelectedMode ? 'flex' : 'none';
+          root.querySelector('#prApplySel').style.display = isSelectedMode && totalPages > 0 ? 'inline-flex' : 'none';
+          root.querySelector('#prQuickSelBar').style.display = isSelectedMode && totalPages > 0 ? 'flex' : 'none';
+          root.querySelector('#prGridHint').style.display = totalPages > 0 ? 'block' : 'none';
+          syncVisualCards();
+        };
+
+        const openPageZoom = async (idx) => {
+          if (!srcBytes || !window.pdfjsLib) return;
+          zoomPageIdx = idx;
+          const modal = root.querySelector('#prZoomModal');
+          const zTitle = root.querySelector('#prZoomTitle');
+          const zCvs = root.querySelector('#prZoomCanvas');
+          zTitle.textContent = `ตัวอย่างหน้าที่ ${idx + 1} / ${totalPages} (หมุน ${pageRotations[idx]}°)`;
+          zCvs.style.transform = `rotate(${pageRotations[idx]}deg)`;
+          modal.classList.add('open');
+          const pdf = await pdfjsLib.getDocument({ data: srcBytes.slice(0) }).promise;
+          const page = await pdf.getPage(idx + 1);
+          const vp = page.getViewport({ scale: 1.35 });
+          zCvs.width = vp.width;
+          zCvs.height = vp.height;
+          await page.render({ canvasContext: zCvs.getContext('2d'), viewport: vp }).promise;
+        };
+
+        const renderPageGrid = async () => {
+          const grid = root.querySelector('#prGrid');
+          if (!srcBytes || !totalPages) {
+            grid.innerHTML = '';
+            return;
           }
-          srcBytes = new Uint8Array(await f.arrayBuffer());
-          root.querySelector('#prPreviewBox').style.display = 'block';
-          updatePreviewAngle();
-          if (window.pdfjsLib) {
-            const pdf = await pdfjsLib.getDocument({ data: srcBytes.slice(0) }).promise;
-            const page = await pdf.getPage(1);
+          grid.innerHTML = Array.from({ length: totalPages }, (_, idx) => [
+            '<div class="pr-card" data-idx="' + idx + '" style="border:2px solid var(--border); border-radius:12px; padding:10px; background:var(--surface); display:flex; flex-direction:column; gap:6px; cursor:pointer; text-align:center; transition:0.15s;">',
+              '<div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:var(--brand-dark);">',
+                '<span>หน้า ' + (idx + 1) + '</span>',
+                '<span data-sel-badge style="font-size:11px; padding:1px 7px; border-radius:99px; border:1px solid var(--border-hover);">คลิกเลือก</span>',
+              '</div>',
+              '<div style="height:175px; display:flex; align-items:center; justify-content:center; overflow:hidden; background:#f8fafc; border-radius:8px; border:1px solid var(--border); position:relative;">',
+                '<canvas id="prC_' + idx + '" style="max-width:145px; max-height:155px; transition:transform 0.2s; box-shadow:0 2px 6px rgba(0,0,0,0.08);"></canvas>',
+                '<span data-deg-badge style="position:absolute; bottom:4px; right:6px; font-size:10.5px; font-weight:700; background:rgba(15,23,42,0.72); color:#fff; padding:1px 6px; border-radius:6px;">ต้นฉบับ 0°</span>',
+              '</div>',
+              '<div style="display:flex; justify-content:center; gap:5px; flex-wrap:wrap;">',
+                '<button type="button" class="btn btn-secondary" data-zoom-one="' + idx + '" style="padding:3px 8px; font-size:11px;" title="ขยายดูตัวอย่างหน้านี้">🔍 ขยายดู</button>',
+                '<button type="button" class="btn btn-secondary" data-rot-one="' + idx + '" style="padding:3px 8px; font-size:11px;">↻ หมุน +90°</button>',
+              '</div>',
+            '</div>'
+          ].join('')).join('');
+
+          updateScopeUI();
+
+          if (!window.pdfjsLib) return;
+          const pdf = await pdfjsLib.getDocument({ data: srcBytes.slice(0) }).promise;
+          for (let i = 0; i < totalPages; i++) {
+            const c = grid.querySelector('#prC_' + i);
+            if (!c) continue;
+            const page = await pdf.getPage(i + 1);
             const vp = page.getViewport({ scale: 0.45 });
-            const c = root.querySelector('#prC');
             c.width = vp.width;
             c.height = vp.height;
             await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
           }
-          notify('โหลดไฟล์ ' + f.name + ' พร้อมพรีวิวแล้ว');
         };
+
+        const loadRotateFile = (f) => runSafe(async () => {
+          if (!f || (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name))) {
+            return notify('กรุณาเลือกหรือลากไฟล์ .PDF เท่านั้น', 'error');
+          }
+          createFileSizeNotice(root.querySelector('#prNotice'), [f], 'pdf');
+          srcBytes = new Uint8Array(await f.arrayBuffer());
+          const doc = await PDFLib.PDFDocument.load(srcBytes);
+          totalPages = doc.getPageCount();
+          pageRotations = Array(totalPages).fill(0);
+          selectedSet = new Set();
+          syncInputFromSet();
+          await renderPageGrid();
+          notify('โหลดภาพตัวอย่าง ' + totalPages + ' หน้าแล้ว เลือกหน้าที่ต้องการหมุนได้เลย');
+        }, 'ไม่สามารถโหลดไฟล์ PDF ได้');
 
         const dropzone = root.querySelector('#prDropzone');
         dropzone.addEventListener('dragover', (e) => {
@@ -3856,15 +3986,116 @@
           }
         };
 
-        root.querySelector('#prDeg').onchange = updatePreviewAngle;
+        root.querySelector('#prGrid').onclick = (e) => {
+          const zoomBtn = e.target.closest('button[data-zoom-one]');
+          if (zoomBtn) {
+            e.stopPropagation();
+            openPageZoom(Number(zoomBtn.dataset.zoomOne));
+            return;
+          }
+          const rotBtn = e.target.closest('button[data-rot-one]');
+          if (rotBtn) {
+            e.stopPropagation();
+            const idx = Number(rotBtn.dataset.rotOne);
+            root.querySelector('#prScope').value = 'selected';
+            selectedSet.add(idx);
+            pageRotations[idx] = (pageRotations[idx] + 90) % 360;
+            syncInputFromSet();
+            updateScopeUI();
+            return;
+          }
+          const card = e.target.closest('.pr-card[data-idx]');
+          if (!card) return;
+          const idx = Number(card.dataset.idx);
+          root.querySelector('#prScope').value = 'selected';
+          if (selectedSet.has(idx)) selectedSet.delete(idx);
+          else selectedSet.add(idx);
+          syncInputFromSet();
+          updateScopeUI();
+        };
+
+        root.querySelector('#prZoomCloseBtn').onclick = () => root.querySelector('#prZoomModal').classList.remove('open');
+        root.querySelector('#prZoomModal').onclick = (e) => { if (e.target.id === 'prZoomModal') e.target.classList.remove('open'); };
+        root.querySelector('#prZoomRotBtn').onclick = () => {
+          root.querySelector('#prScope').value = 'selected';
+          selectedSet.add(zoomPageIdx);
+          pageRotations[zoomPageIdx] = (pageRotations[zoomPageIdx] + 90) % 360;
+          root.querySelector('#prZoomTitle').textContent = `ตัวอย่างหน้าที่ ${zoomPageIdx + 1} / ${totalPages} (หมุน ${pageRotations[zoomPageIdx]}°)`;
+          root.querySelector('#prZoomCanvas').style.transform = `rotate(${pageRotations[zoomPageIdx]}deg)`;
+          syncInputFromSet();
+          updateScopeUI();
+        };
+
+        root.querySelector('#prScope').onchange = updateScopeUI;
+        root.querySelector('#prDeg').onchange = syncVisualCards;
+
+        root.querySelector('#prPagesInput').oninput = (e) => {
+          selectedSet = parsePageRanges(e.target.value, totalPages);
+          syncVisualCards();
+        };
+
+        root.querySelector('#prApplySel').onclick = () => {
+          if (!selectedSet.size) return notify('กรุณาเลือกหรือระบุเลขหน้าที่ต้องการหมุนก่อน', 'error');
+          const deg = parseInt(root.querySelector('#prDeg').value, 10) || 0;
+          selectedSet.forEach(idx => {
+            pageRotations[idx] = (pageRotations[idx] + deg) % 360;
+          });
+          syncVisualCards();
+          notify(`หมุนหน้าที่เลือก ${selectedSet.size} หน้า เพิ่ม ${deg}° ในพรีวิวแล้ว`);
+        };
+
+        root.querySelector('#prSelAll').onclick = () => {
+          selectedSet = new Set(Array.from({ length: totalPages }, (_, i) => i));
+          syncInputFromSet(); syncVisualCards();
+        };
+        root.querySelector('#prSelOdd').onclick = () => {
+          selectedSet = new Set(Array.from({ length: totalPages }, (_, i) => i).filter(i => i % 2 === 0));
+          syncInputFromSet(); syncVisualCards();
+        };
+        root.querySelector('#prSelEven').onclick = () => {
+          selectedSet = new Set(Array.from({ length: totalPages }, (_, i) => i).filter(i => i % 2 === 1));
+          syncInputFromSet(); syncVisualCards();
+        };
+        root.querySelector('#prSelClear').onclick = () => {
+          selectedSet.clear();
+          syncInputFromSet(); syncVisualCards();
+        };
+        root.querySelector('#prResetRot').onclick = () => {
+          pageRotations = Array(totalPages).fill(0);
+          syncVisualCards();
+          notify('รีเซ็ตองศาการหมุนทั้งหมดแล้ว');
+        };
 
         root.querySelector('#prRun').onclick = () => runSafe(async () => {
           if (!srcBytes) return notify('กรุณาเลือกไฟล์ PDF ก่อน', 'error');
           const doc = await PDFLib.PDFDocument.load(srcBytes);
-          const deg = parseInt(root.querySelector('#prDeg').value, 10);
-          doc.getPages().forEach(p => p.setRotation(PDFLib.degrees((p.getRotation().angle + deg) % 360)));
+          const pages = doc.getPages();
+          const scope = root.querySelector('#prScope').value;
+          const deg = parseInt(root.querySelector('#prDeg').value, 10) || 0;
+
+          if (scope === 'all') {
+            pages.forEach((p, idx) => {
+              const extra = (pageRotations[idx] + deg) % 360;
+              p.setRotation(PDFLib.degrees((p.getRotation().angle + extra) % 360));
+            });
+          } else {
+            const targetSet = parsePageRanges(root.querySelector('#prPagesInput').value, pages.length);
+            const hasCustomRot = pageRotations.some(r => r > 0);
+            if (!targetSet.size && !hasCustomRot) {
+              return notify('กรุณาระบุเลขหน้าหรือคลิกเลือกหน้าที่ต้องการหมุนก่อน', 'error');
+            }
+            pages.forEach((p, idx) => {
+              const extra = hasCustomRot && pageRotations[idx] > 0
+                ? pageRotations[idx]
+                : (targetSet.has(idx) ? deg : 0);
+              if (extra > 0) {
+                p.setRotation(PDFLib.degrees((p.getRotation().angle + extra) % 360));
+              }
+            });
+          }
+
           downloadBlob(new Blob([await doc.save()], { type: 'application/pdf' }), 'rotated_document.pdf');
-          notify('หมุนหน้า PDF สำเร็จ!');
+          notify('บันทึกและดาวน์โหลด PDF ที่หมุนหน้าแล้วสำเร็จ!');
         }, 'เกิดข้อผิดพลาดในการประมวลผล PDF');
       },
 
@@ -4577,27 +4808,206 @@ https://example.com/item-2
       },
 
       'language-practice': (root) => {
-        const vocab = [
-          { en: 'Meticulous', th: 'พิถีพิถัน / ละเอียดถี่ถ้วน', opts: ['พิถีพิถัน / ละเอียดถี่ถ้วน', 'รีบร้อน / สะเพร่า', 'เงียบสงบ', 'ความสำเร็จ'] },
-          { en: 'Collaborate', th: 'ร่วมมือกันทำงาน', opts: ['แข่งขันกัน', 'ร่วมมือกันทำงาน', 'ปฏิเสธข้อเสนอ', 'วิเคราะห์ข้อมูล'] },
-          { en: 'Resilient', th: 'ยืดหยุ่นและฟื้นตัวได้เร็ว', opts: ['เปราะบาง', 'ยืดหยุ่นและฟื้นตัวได้เร็ว', 'สับสนวุ่นวาย', 'ซับซ้อน'] },
-          { en: 'Consensus', th: 'ฉันทามติ / ความเห็นพ้อง', opts: ['ความขัดแย้ง', 'ข้อบังคับ', 'ฉันทามติ / ความเห็นพ้อง', 'การประเมินผล'] }
+        const VOCAB_KEY = 'my_tools_custom_vocab_v1';
+        const defaultVocab = [
+          { en: 'Meticulous', th: 'พิถีพิถัน / ละเอียดถี่ถ้วน' },
+          { en: 'Collaborate', th: 'ร่วมมือกันทำงาน' },
+          { en: 'Resilient', th: 'ยืดหยุ่นและฟื้นตัวได้เร็ว' },
+          { en: 'Consensus', th: 'ฉันทามติ / ความเห็นพ้อง' },
+          { en: 'Allocate', th: 'จัดสรร / แบ่งปันทรัพยากร' },
+          { en: 'Benchmark', th: 'เกณฑ์มาตรฐานเปรียบเทียบ' },
+          { en: 'Compliance', th: 'การปฏิบัติตามกฎระเบียบ' },
+          { en: 'Delegate', th: 'มอบหมายงาน' },
+          { en: 'Feasible', th: 'ที่เป็นไปได้ / ทำได้จริง' },
+          { en: 'Implement', th: 'นำไปปฏิบัติ / ดำเนินการ' },
+          { en: 'Incentive', th: 'แรงจูงใจ / สิ่งจูงใจ' },
+          { en: 'Negotiate', th: 'เจรจาต่อรอง' },
+          { en: 'Prioritize', th: 'จัดลำดับความสำคัญ' },
+          { en: 'Proactive', th: 'เชิงรุก / เตรียมพร้อมล่วงหน้า' },
+          { en: 'Streamline', th: 'ปรับปรุงกระบวนการให้คล่องตัว' },
+          { en: 'Transparent', th: 'โปร่งใส / ตรวจสอบได้' },
+          { en: 'Verify', th: 'ตรวจสอบความถูกต้อง' },
+          { en: 'Acknowledge', th: 'รับทราบ / ยอมรับ' },
+          { en: 'Compromise', th: 'ประนีประนอม' },
+          { en: 'Substantial', th: 'อย่างมีนัยสำคัญ / มากพอสมควร' },
+          { en: 'Accelerate', th: 'เร่งความเร็ว / ทำให้เร็วขึ้น' },
+          { en: 'Accomplish', th: 'บรรลุผลสำเร็จ' },
+          { en: 'Accurate', th: 'ถูกต้องแม่นยำ' },
+          { en: 'Acquire', th: 'ได้รับ / จัดหามา' },
+          { en: 'Adaptable', th: 'ปรับตัวได้ง่าย' },
+          { en: 'Adequate', th: 'เพียงพอ / เหมาะสม' },
+          { en: 'Adjacent', th: 'อยู่ติดกัน / ใกล้เคียง' },
+          { en: 'Advocate', th: 'สนับสนุน / ผู้สนับสนุน' },
+          { en: 'Agenda', th: 'ระเบียบวาระการประชุม' },
+          { en: 'Align', th: 'ปรับให้สอดคล้องตรงกัน' },
+          { en: 'Alternative', th: 'ทางเลือกอื่น' },
+          { en: 'Ambiguous', th: 'กำกวม / ไม่ชัดเจน' },
+          { en: 'Amend', th: 'แก้ไขเพิ่มเติม (กฎ/สัญญา)' },
+          { en: 'Anticipate', th: 'คาดการณ์ล่วงหน้า' },
+          { en: 'Appraise', th: 'ประเมินราคา / ประเมินผล' },
+          { en: 'Arbitrary', th: 'ตามอำเภอใจ / ไม่มีหลักเกณฑ์' },
+          { en: 'Assemble', th: 'รวบรวม / ประกอบเข้าด้วยกัน' },
+          { en: 'Assess', th: 'ประเมิน / วิเคราะห์' },
+          { en: 'Asset', th: 'ทรัพย์สิน / สิ่งที่มีคุณค่า' },
+          { en: 'Authorize', th: 'มอบอำนาจ / อนุมัติอย่างเป็นทางการ' },
+          { en: 'Beneficial', th: 'เป็นประโยชน์ / มีผลดี' },
+          { en: 'Bottleneck', th: 'จุดคอขวด / อุปสรรคที่ทำให้งานช้า' },
+          { en: 'Brainstorm', th: 'ระดมความคิด' },
+          { en: 'Budget', th: 'งบประมาณ' },
+          { en: 'Capable', th: 'มีความสามารถ' },
+          { en: 'Clarify', th: 'ชี้แจงให้กระจ่าง' },
+          { en: 'Coherent', th: 'สอดคล้องเชื่อมโยงกัน' },
+          { en: 'Commence', th: 'เริ่มต้นดำเนินการ' },
+          { en: 'Compatible', th: 'เข้ากันได้ / ใช้งานร่วมกันได้' },
+          { en: 'Compensate', th: 'ชดเชย / จ่ายค่าตอบแทน' },
+          { en: 'Competent', th: 'มีความรู้ความสามารถเหมาะสม' },
+          { en: 'Compile', th: 'รวบรวมและเรียบเรียงข้อมูล' },
+          { en: 'Comprehensive', th: 'ครอบคลุมรอบด้าน' },
+          { en: 'Concise', th: 'กระชับได้ใจความ' },
+          { en: 'Confidential', th: 'เป็นความลับ' },
+          { en: 'Consolidate', th: 'ควบรวม / ทำให้มั่นคงขึ้น' },
+          { en: 'Constraint', th: 'ข้อจำกัด / เงื่อนไขบังคับ' },
+          { en: 'Contingency', th: 'แผนสำรองเผื่อเหตุฉุกเฉิน' },
+          { en: 'Contribute', th: 'มีส่วนร่วม / สนับสนุน' },
+          { en: 'Coordinate', th: 'ประสานงาน' },
+          { en: 'Criteria', th: 'เกณฑ์การพิจารณา' },
+          { en: 'Crucial', th: 'สำคัญยิ่ง / วิกฤต' },
+          { en: 'Deadline', th: 'กำหนดส่งงาน' },
+          { en: 'Deduction', th: 'การหักลดหย่อน / การหักออก' },
+          { en: 'Deficit', th: 'การขาดดุล / ยอดขาดทุน' },
+          { en: 'Demonstrate', th: 'สาธิต / แสดงให้เห็นชัดเจน' },
+          { en: 'Depreciation', th: 'ค่าเสื่อมราคา' },
+          { en: 'Designate', th: 'แต่งตั้ง / กำหนดให้' },
+          { en: 'Deteriorate', th: 'เสื่อมโทรมลง / แย่ลง' },
+          { en: 'Diligent', th: 'ขยันหมั่นเพียร / รอบคอบ' },
+          { en: 'Discrepancy', th: 'ความคลาดเคลื่อน / ไม่ตรงกัน' },
+          { en: 'Diversify', th: 'กระจายความหลากหลาย' },
+          { en: 'Duration', th: 'ระยะเวลา' },
+          { en: 'Efficient', th: 'มีประสิทธิภาพ (คุ้มค่าเวลา/ทรัพยากร)' },
+          { en: 'Elaborate', th: 'อธิบายขยายความอย่างละเอียด' },
+          { en: 'Eliminate', th: 'กำจัดออก / ตัดทอน' },
+          { en: 'Endorse', th: 'รับรอง / สลักหลัง' },
+          { en: 'Enhance', th: 'ยกระดับ / เพิ่มประสิทธิภาพ' },
+          { en: 'Evaluate', th: 'ประเมินผล' },
+          { en: 'Exceed', th: 'เกินกว่าที่กำหนด' },
+          { en: 'Exempt', th: 'ได้รับการยกเว้น' },
+          { en: 'Expedite', th: 'เร่งรัดดำเนินการ' },
+          { en: 'Expenditure', th: 'รายจ่าย / ค่าใช้จ่าย' },
+          { en: 'Facilitate', th: 'อำนวยความสะดวก' },
+          { en: 'Fluctuate', th: 'ผันผวน / ขึ้นๆ ลงๆ' },
+          { en: 'Forecast', th: 'พยากรณ์ / คาดการณ์' },
+          { en: 'Fundamental', th: 'พื้นฐานสำคัญ' },
+          { en: 'Generate', th: 'สร้างขึ้น / ก่อให้เกิด' },
+          { en: 'Inevitable', th: 'หลีกเลี่ยงไม่ได้' },
+          { en: 'Infrastructure', th: 'โครงสร้างพื้นฐาน' },
+          { en: 'Initiative', th: 'ความคิดริเริ่ม' },
+          { en: 'Innovate', th: 'สร้างสรรค์นวัตกรรมใหม่' },
+          { en: 'Integrity', th: 'ความซื่อสัตย์สุจริต' },
+          { en: 'Inventory', th: 'สินค้าคงคลัง / บัญชีพัสดุ' },
+          { en: 'Invoice', th: 'ใบแจ้งหนี้' },
+          { en: 'Justify', th: 'ให้เหตุผลสนับสนุน' },
+          { en: 'Liability', th: 'หนี้สิน / ความรับผิดชอบทางกฎหมาย' },
+          { en: 'Lucrative', th: 'ทำกำไรได้ดี' },
+          { en: 'Mandatory', th: 'บังคับ / จำเป็นต้องทำ' },
+          { en: 'Mitigate', th: 'บรรเทา / ลดความเสี่ยง' },
+          { en: 'Negligible', th: 'เล็กน้อยมากจนไม่ส่งผลกระทบ' },
+          { en: 'Objective', th: 'วัตถุประสงค์ / เป้าหมาย' },
+          { en: 'Obsolete', th: 'ล้าสมัย / เลิกใช้แล้ว' },
+          { en: 'Optimize', th: 'ปรับแต่งให้เกิดประโยชน์สูงสุด' },
+          { en: 'Overhead', th: 'ค่าใช้จ่ายในการดำเนินงานทั่วไป' },
+          { en: 'Pending', th: 'อยู่ระหว่างรอดำเนินการ' },
+          { en: 'Perspective', th: 'มุมมอง / ทัศนคติ' },
+          { en: 'Preliminary', th: 'เบื้องต้น / ขั้นต้น' },
+          { en: 'Proficiency', th: 'ความเชี่ยวชาญ / ความชำนาญ' },
+          { en: 'Reconcile', th: 'กระทบยอดบัญชี / ปรับให้ตรงกัน' },
+          { en: 'Redundant', th: 'ซ้ำซ้อน / เกินความจำเป็น' },
+          { en: 'Reimburse', th: 'เบิกเงินคืน / ชดใช้เงินคืน' },
+          { en: 'Revenue', th: 'รายได้ / รายรับ' },
+          { en: 'Scrutinize', th: 'ตรวจสอบอย่างละเอียดถี่ถ้วน' },
+          { en: 'Subsequent', th: 'ที่ตามมาภายหลัง' },
+          { en: 'Sustainable', th: 'ยั่งยืน' },
+          { en: 'Tentative', th: 'ชั่วคราว / ยังไม่แน่นอน' },
+          { en: 'Terminate', th: 'สิ้นสุด / ยกเลิกสัญญา' },
+          { en: 'Unanimous', th: 'เป็นเอกฉันท์' },
+          { en: 'Viable', th: 'สามารถอยู่รอดและทำได้จริง' }
         ];
+
+        const loadCustomVocab = () => {
+          try {
+            const arr = JSON.parse(safeStorageGet(VOCAB_KEY, '[]'));
+            return Array.isArray(arr) ? arr : [];
+          } catch (_) { return []; }
+        };
+        const saveCustomVocab = (arr) => safeStorageSet(VOCAB_KEY, JSON.stringify(arr));
+        const getAllVocab = () => [...loadCustomVocab(), ...defaultVocab];
+
         let idx = 0, score = 0;
         root.innerHTML = `
           <div class="stat-card" style="margin-bottom:14px;">
-            <div style="font-size:13px; color:var(--muted);">คะแนนสะสม: <b id="lpScore">0</b></div>
+            <div style="font-size:13px; color:var(--muted);">คะแนนสะสม: <b id="lpScore">0</b> • คลังคำศัพท์ทั้งหมด: <b id="lpCount">0</b> คำ</div>
             <div id="lpWord" style="font-size:28px; font-weight:800; color:var(--brand-dark); margin:8px 0;">Meticulous</div>
-            <button type="button" class="btn btn-secondary" id="lpSpeak">🔊 ฟังเสียงอ่านคำศัพท์</button>
+            <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" id="lpSpeak">🔊 ฟังเสียงอ่านคำศัพท์</button>
+              <button type="button" class="btn btn-secondary" id="lpSkip">⏭️ ข้ามคำนี้</button>
+            </div>
           </div>
-          <div id="lpOpts" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;"></div>
+          <div id="lpOpts" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px;"></div>
+          <div class="stat-card" style="text-align:left;">
+            <div style="font-size:13.5px; font-weight:800; color:var(--brand-dark); margin-bottom:8px;">➕ เพิ่มคำศัพท์ของคุณเอง (บันทึกลงเครื่องอัตโนมัติ)</div>
+            <div class="controls-row" style="margin-bottom:8px;">
+              <div class="field"><label>คำศัพท์ภาษาอังกฤษ</label><input type="text" id="lpNewEn" class="input" placeholder="เช่น Efficient"></div>
+              <div class="field"><label>ความหมายภาษาไทย</label><input type="text" id="lpNewTh" class="input" placeholder="เช่น มีประสิทธิภาพ"></div>
+              <button type="button" class="btn btn-primary" id="lpAddBtn">บันทึกคำศัพท์</button>
+            </div>
+            <div id="lpCustomList" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
+          </div>
         `;
+
+        const shuffle = (arr) => {
+          const copy = [...arr];
+          for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+          }
+          return copy;
+        };
+
+        const renderCustomTags = () => {
+          const custom = loadCustomVocab();
+          const box = root.querySelector('#lpCustomList');
+          if (!custom.length) {
+            box.innerHTML = '<span style="font-size:12px; color:var(--muted);">ยังไม่มีคำศัพท์ที่เพิ่มเอง</span>';
+            return;
+          }
+          box.innerHTML = custom.map((c, i) => `
+            <span style="display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:99px; border:1px solid var(--border-hover); background:var(--surface); font-size:12px;">
+              <b>${escapeHtml(c.en)}</b> = ${escapeHtml(c.th)}
+              <button type="button" data-del-vocab="${i}" style="border:none; background:none; color:var(--danger); font-weight:800; cursor:pointer; padding:0 2px;">×</button>
+            </span>
+          `).join('');
+          box.querySelectorAll('[data-del-vocab]').forEach(btn => {
+            btn.onclick = () => {
+              const next = loadCustomVocab().filter((_, k) => k !== Number(btn.dataset.delVocab));
+              saveCustomVocab(next);
+              renderCustomTags();
+              renderQ();
+              notify('ลบคำศัพท์แล้ว');
+            };
+          });
+        };
+
         function renderQ() {
-          const item = vocab[idx % vocab.length];
+          const pool = getAllVocab();
+          root.querySelector('#lpCount').textContent = pool.length;
+          const item = pool[idx % pool.length];
           root.querySelector('#lpWord').textContent = item.en;
+
+          const distractors = shuffle(pool.filter(v => v.th !== item.th).map(v => v.th)).slice(0, 3);
+          const choices = shuffle([item.th, ...distractors]);
+
           const wrap = root.querySelector('#lpOpts');
           wrap.innerHTML = '';
-          item.opts.forEach(opt => {
+          choices.forEach(opt => {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'btn btn-secondary'; b.textContent = opt;
             b.onclick = () => {
@@ -4609,10 +5019,29 @@ https://example.com/item-2
             wrap.appendChild(b);
           });
         }
+
+        root.querySelector('#lpAddBtn').onclick = () => {
+          const en = root.querySelector('#lpNewEn').value.trim();
+          const th = root.querySelector('#lpNewTh').value.trim();
+          if (!en || !th) return notify('กรุณากรอกคำศัพท์ภาษาอังกฤษและความหมายภาษาไทย', 'error');
+          const custom = loadCustomVocab();
+          custom.unshift({ en, th });
+          saveCustomVocab(custom);
+          root.querySelector('#lpNewEn').value = '';
+          root.querySelector('#lpNewTh').value = '';
+          idx = 0;
+          renderCustomTags();
+          renderQ();
+          notify(`เพิ่มคำศัพท์ "${en}" เรียบร้อย!`);
+        };
+
+        root.querySelector('#lpSkip').onclick = () => { idx++; renderQ(); };
         root.querySelector('#lpSpeak').onclick = () => {
-          const u = new SpeechSynthesisUtterance(vocab[idx % vocab.length].en);
+          const pool = getAllVocab();
+          const u = new SpeechSynthesisUtterance(pool[idx % pool.length].en);
           u.lang = 'en-US'; speechSynthesis.speak(u);
         };
+        renderCustomTags();
         renderQ();
       },
 
@@ -8172,3 +8601,4 @@ https://example.com/item-2
   </script>
 </body>
 </html>
+```
