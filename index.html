@@ -413,14 +413,14 @@
       <button type="button" class="brand" id="homeLogoBtn">
         <span class="brand-logo">U</span>
         <span class="brand-name">My Working Tools <span style="font-size: 14px; font-weight: 500;">Ultimate</span></span>
-        <span class="brand-badge">109 Tools Ready</span>
+        <span class="brand-badge">146 Tools Ready</span>
       </button>
       <div class="topbar-right">
         <button type="button" class="btn btn-secondary" id="uiCustomBtn" style="padding: 7px 12px; border-radius: 999px; font-size: 13px;" title="ปรับสีธีมและขนาดตัวอักษร">🎨 ธีม/ฟอนต์</button>
         <button type="button" class="btn btn-secondary" id="backupDataBtn" style="padding: 7px 12px; border-radius: 999px; font-size: 13px;" title="สำรอง / กู้คืนข้อมูลที่บันทึกไว้ในแอป (.JSON)">💾 สำรองข้อมูล</button>
         <button type="button" class="btn btn-secondary" id="pwaInstallBtn" style="padding: 7px 12px; border-radius: 999px; font-size: 13px;" title="ติดตั้งเป็นแอปพลิเคชันบนมือถือหรือคอมพิวเตอร์">📲 ติดตั้งแอป</button>
         <button type="button" class="btn btn-secondary" id="themeToggleBtn" style="padding: 7px 12px; border-radius: 999px; font-size: 13px;" title="สลับโหมดกลางคืน / สว่าง">🌙 โหมดมืด</button>
-        <button type="button" class="menu-popup-btn" id="openMenuPopupBtn">☰ เมนูเครื่องมือทั้งหมด (109)</button>
+        <button type="button" class="menu-popup-btn" id="openMenuPopupBtn">☰ เมนูเครื่องมือทั้งหมด (146)</button>
         <div style="font-size: 12.5px; font-weight: 700; color: var(--muted);">APW.Gasie &copy; 2026</div>
       </div>
     </div>
@@ -472,7 +472,7 @@
   <div class="popup-overlay" id="menuPopupOverlay" role="dialog" aria-modal="true">
     <div class="popup-box">
       <div class="popup-header">
-        <div style="font-weight:800; font-size:16px; color:var(--brand-dark);">☰ เมนูเครื่องมือทั้งหมด</div>
+        <div id="popupMenuTitle" style="font-weight:800; font-size:16px; color:var(--brand-dark);">☰ เมนูเครื่องมือทั้งหมด (146)</div>
         <div style="display:flex; gap:8px; align-items:center; flex:1; max-width:420px; justify-content:flex-end;">
           <input type="search" id="popupSearchInput" class="input" placeholder="ค้นหาชื่อเครื่องมือ..." style="padding:7px 12px; font-size:13px;">
           <button type="button" class="btn btn-secondary" id="closeMenuPopupBtn" style="padding:6px 12px; font-size:13px;">✕ ปิด</button>
@@ -536,7 +536,7 @@
     <button type="button" class="mobile-nav-item" id="mobNavHome"><span>🏠</span><span>หน้าหลัก</span></button>
     <button type="button" class="mobile-nav-item" id="mobNavSearch"><span>🔍</span><span>ค้นหา</span></button>
     <button type="button" class="mobile-nav-item" id="mobNavFav"><span>⭐</span><span>รายการโปรด</span></button>
-    <button type="button" class="mobile-nav-item" id="mobNavMenu"><span>☰</span><span>146 เมนู</span></button>
+    <button type="button" class="mobile-nav-item" id="mobNavMenu"><span>☰</span><span id="mobNavMenuLabel">146 เมนู</span></button>
   </nav>
 
   <script>
@@ -10212,8 +10212,12 @@ https://example.com/item-2
       const total = CATEGORIES.reduce((s, c) => s + c.tools.length, 0);
       const badge = document.querySelector('.brand-badge');
       const menuBtn = document.getElementById('openMenuPopupBtn');
+      const popupTitle = document.getElementById('popupMenuTitle');
+      const mobMenuLabel = document.getElementById('mobNavMenuLabel');
       if (badge) badge.textContent = `${total} Tools Ready`;
       if (menuBtn) menuBtn.textContent = `☰ เมนูเครื่องมือทั้งหมด (${total})`;
+      if (popupTitle) popupTitle.textContent = `☰ เมนูเครื่องมือทั้งหมด (${total})`;
+      if (mobMenuLabel) mobMenuLabel.textContent = `${total} เมนู`;
     }
 
     function showHome() {
