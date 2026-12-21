@@ -1072,7 +1072,8 @@
           { id: 'color-palette-pro', name: 'จับคู่โทนสีงานออกแบบ & เช็กค่า Contrast (Color Palette)', desc: 'สร้างชุดสี Harmony 5 เฉดสีพร้อมตรวจสอบความคมชัดตัวอักษรตามมาตรฐาน WCAG', icon: 'eyedropper' },
           { id: 'world-clock-meeting', name: 'เทียบเวลาต่างประเทศ & นัดประชุมข้ามโซนเวลา', desc: 'เทียบเวลาไทย (ICT) กับ ญี่ปุ่น จีน สิงคโปร์ อังกฤษ และสหรัฐฯ แบบเรียลไทม์', icon: 'settings' },
           { id: 'wheel-of-fortune-spin', name: 'วงล้อสุ่มผู้โชคดี & สุ่มกิจกรรม (Spin Wheel)', desc: 'วงล้อหมุนสีสันสดใสพร้อมเสียงติ๊กๆ สุ่มชื่อผู้โชคดีหรือรางวัลในงานกิจกรรม', icon: 'randomPick' },
-          { id: 'quick-sticky-notes', name: 'กระดานโน้ตย่อด่วน & คลิปบอร์ดข้อความประจำ', desc: 'บันทึกข้อความที่ใช้ตอบแชทบ่อย เลขบัญชี หรือโน้ตช่วยจำ พร้อมปุ่มคัดลอก 1 คลิก', icon: 'pencil' }
+          { id: 'quick-sticky-notes', name: 'กระดานโน้ตย่อด่วน & คลิปบอร์ดข้อความประจำ', desc: 'บันทึกข้อความที่ใช้ตอบแชทบ่อย เลขบัญชี หรือโน้ตช่วยจำ พร้อมปุ่มคัดลอก 1 คลิก', icon: 'pencil' },
+          { id: 'thai-postal-code', name: 'ค้นหารหัสไปรษณีย์ไทย', desc: 'ค้นหารหัสไปรษณีย์จากชื่อจังหวัด อำเภอ/เขต หรือค้นหาย้อนกลับจากเลข 5 หลัก พร้อมปุ่มคัดลอก', icon: 'shortLink' }
         ]
       },
       {
@@ -1926,90 +1927,265 @@
 
       'bg-remove': (root) => {
         root.innerHTML = `
-          <label class="dropzone"><input type="file" id="bgrFile" accept="image/*"><div class="dropzone-title">เลือกรูปภาพที่ต้องการลบพื้นหลัง (คลิกบนภาพเพื่อดูดสีพื้นหลังเฉพาะจุดได้)</div></label>
+          <label class="dropzone"><input type="file" id="bgrFile" accept="image/*"><div class="dropzone-title">เลือกรูปภาพที่ต้องการลบพื้นหลัง (รองรับการลบเฉพาะบริเวณที่เชื่อมต่อ & ขอบเนียน Feather)</div></label>
           <div class="controls-row">
-            <div class="field"><label>ความเข้มการตัดสีพื้นหลัง: <span id="bgrTolVal">38</span></label><input type="range" id="bgrTol" min="5" max="140" value="38"></div>
-            <div class="field" style="max-width:190px;"><label>สีพื้นหลังใหม่</label><select id="bgrBgMode" class="select"><option value="transparent">พื้นใส (PNG Transparent)</option><option value="#ffffff">สีขาวล้วน (#FFFFFF)</option><option value="#2563eb">สีฟ้าราชการ (รูปติดบัตร)</option><option value="#10b981">สีเขียว (Green Screen)</option><option value="custom">เลือกสีอิสระ...</option></select></div>
+            <div class="field" style="max-width:210px;"><label>โหมดการลบพื้นหลัง</label><select id="bgrMode" class="select"><option value="flood" selected>Magic Flood Fill (เฉพาะพื้นหลังรอบนอก)</option><option value="global">ลบสีเดียวกันทั้งภาพ (Global Color)</option></select></div>
+            <div class="field"><label>ความเข้มการตัดสี: <span id="bgrTolVal">38</span></label><input type="range" id="bgrTol" min="5" max="140" value="38"></div>
+            <div class="field"><label>ความเนียนขอบ (Feather): <span id="bgrFeatherVal">18</span></label><input type="range" id="bgrFeather" min="0" max="60" value="18"></div>
+            <div class="field" style="max-width:195px;"><label>สีพื้นหลังใหม่</label><select id="bgrBgMode" class="select"><option value="transparent">พื้นใส (PNG Transparent)</option><option value="#ffffff">สีขาวล้วน (#FFFFFF)</option><option value="#2563eb">สีฟ้าราชการ (รูปติดบัตร)</option><option value="#10b981">สีเขียว (Green Screen)</option><option value="custom">เลือกสีอิสระ...</option></select></div>
             <div class="field" id="bgrCustomColWrap" style="display:none; max-width:95px;"><label>สีอิสระ</label><input type="color" id="bgrCustomCol" class="input" value="#f8fafc" style="height:40px;"></div>
-            <button type="button" class="btn btn-secondary" id="bgrResetPick" disabled>↺ ใช้สีมุมซ้ายบน</button>
+          </div>
+          <div class="controls-row">
+            <div class="field" style="max-width:210px;"><label>เครื่องมือคลิก/ระบายบนภาพ</label><select id="bgrTool" class="select"><option value="pick">🎯 คลิกดูดสีพื้นหลัง (เพิ่มจุดลบ)</option><option value="erase">🧹 แปรงลบส่วนเกินเพิ่มเติม</option><option value="restore">🖌️ แปรงกู้คืนภาพต้นฉบับ</option></select></div>
+            <div class="field" style="max-width:160px;"><label>ขนาดหัวแปรง: <span id="bgrBrushVal">24</span>px</label><input type="range" id="bgrBrush" min="6" max="80" value="24"></div>
+            <button type="button" class="btn btn-secondary" id="bgrUndoPick" disabled>↩️ ลบจุดสีล่าสุด</button>
+            <button type="button" class="btn btn-secondary" id="bgrResetPick" disabled>↺ รีเซ็ตทั้งหมด</button>
+            <button type="button" class="btn btn-secondary" id="bgrCompare" disabled>👁️ กดค้างเทียบต้นฉบับ</button>
             <button type="button" class="btn btn-primary" id="bgrDl" disabled>📥 ดาวน์โหลดรูปภาพ</button>
           </div>
-          <div id="bgrColorInfo" style="font-size:12.5px; color:var(--brand-dark); margin-bottom:8px;">💡 เคล็ดลับ: คลิกจุดสีพื้นหลังบนรูปภาพด้านล่างเพื่อเลือกสีที่ต้องการลบได้แม่นยำยิ่งขึ้น</div>
+          <div id="bgrColorInfo" style="font-size:12.5px; color:var(--brand-dark); margin-bottom:8px;">💡 เคล็ดลับ: โหมด <b>Magic Flood Fill</b> จะลบเฉพาะพื้นหลังรอบนอกโดยไม่เจาะทะลุสีเดียวกันในตัวแบบ สามารถคลิกเพิ่มจุดสีหรือใช้แปรงเก็บขอบเนียนได้</div>
           <div class="preview-box" style="background:repeating-conic-gradient(#e2e8f0 0% 25%, #fff 0% 50%) 50% / 20px 20px;">
-            <canvas id="bgrC" style="max-width:100%; max-height:380px; cursor:crosshair;"></canvas>
+            <canvas id="bgrC" style="max-width:100%; max-height:420px; cursor:crosshair; touch-action:none;"></canvas>
           </div>
         `;
         let currentImg = null;
-        let pickedRgb = null;
+        let origDataCache = null;
+        let manualAlphaDelta = null;
+        let seedPoints = [];
+        let showOrig = false;
+        let isBrushing = false;
+
         const canvas = root.querySelector('#bgrC'), ctx = canvas.getContext('2d');
-        const tolIn = root.querySelector('#bgrTol'), dlBtn = root.querySelector('#bgrDl');
-        const bgModeSel = root.querySelector('#bgrBgMode');
-        const customColIn = root.querySelector('#bgrCustomCol');
+        const tolIn = root.querySelector('#bgrTol'), featherIn = root.querySelector('#bgrFeather');
+        const modeSel = root.querySelector('#bgrMode'), toolSel = root.querySelector('#bgrTool');
+        const brushIn = root.querySelector('#bgrBrush'), dlBtn = root.querySelector('#bgrDl');
+        const bgModeSel = root.querySelector('#bgrBgMode'), customColIn = root.querySelector('#bgrCustomCol');
 
-        function processBg() {
-          if (!currentImg) return;
-          canvas.width = currentImg.width; canvas.height = currentImg.height;
-          ctx.drawImage(currentImg, 0, 0);
-          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const d = imgData.data;
-          const r0 = pickedRgb ? pickedRgb[0] : d[0];
-          const g0 = pickedRgb ? pickedRgb[1] : d[1];
-          const b0 = pickedRgb ? pickedRgb[2] : d[2];
-          const tol = parseInt(tolIn.value, 10);
-
+        const getFillRgb = () => {
           const bgMode = bgModeSel.value;
-          let fillRgb = null;
-          if (bgMode !== 'transparent') {
-            const hex = bgMode === 'custom' ? customColIn.value : bgMode;
-            const clean = hex.replace('#', '');
-            fillRgb = [parseInt(clean.slice(0, 2), 16), parseInt(clean.slice(2, 4), 16), parseInt(clean.slice(4, 6), 16)];
-          }
+          if (bgMode === 'transparent') return null;
+          const hex = bgMode === 'custom' ? customColIn.value : bgMode;
+          const clean = hex.replace('#', '');
+          return [parseInt(clean.slice(0, 2), 16), parseInt(clean.slice(2, 4), 16), parseInt(clean.slice(4, 6), 16)];
+        };
 
-          for (let i = 0; i < d.length; i += 4) {
-            const dist = Math.hypot(d[i] - r0, d[i + 1] - g0, d[i + 2] - b0);
-            if (dist < tol) {
-              if (fillRgb) {
-                d[i] = fillRgb[0]; d[i + 1] = fillRgb[1]; d[i + 2] = fillRgb[2]; d[i + 3] = 255;
-              } else {
-                d[i + 3] = 0;
+        const computeSmoothAlpha = (w, h, src) => {
+          const tol = parseInt(tolIn.value, 10) || 38;
+          const feather = parseInt(featherIn.value, 10) || 0;
+          const maxDist = tol + feather;
+          const mode = modeSel.value;
+          const totalPx = w * h;
+          const alphaMap = new Uint8Array(totalPx);
+          alphaMap.fill(255);
+
+          const seeds = seedPoints.length
+            ? seedPoints
+            : [
+                { x: 0, y: 0, r: src[0], g: src[1], b: src[2] },
+                { x: w - 1, y: 0, r: src[(w - 1) * 4], g: src[(w - 1) * 4 + 1], b: src[(w - 1) * 4 + 2] }
+              ];
+
+          if (mode === 'global') {
+            for (let p = 0; p < totalPx; p++) {
+              const idx = p * 4;
+              let minD = 9999;
+              for (const s of seeds) {
+                const d = Math.hypot(src[idx] - s.r, src[idx + 1] - s.g, src[idx + 2] - s.b);
+                if (d < minD) minD = d;
+              }
+              if (minD <= tol) alphaMap[p] = 0;
+              else if (feather > 0 && minD < maxDist) {
+                alphaMap[p] = Math.round(((minD - tol) / feather) * 255);
+              }
+            }
+          } else {
+            const visited = new Uint8Array(totalPx);
+            const queue = new Int32Array(totalPx);
+            let head = 0, tail = 0;
+
+            for (const s of seeds) {
+              const sx = Math.min(w - 1, Math.max(0, s.x));
+              const sy = Math.min(h - 1, Math.max(0, s.y));
+              const sp = sy * w + sx;
+              if (!visited[sp]) {
+                visited[sp] = 1;
+                queue[tail++] = sp;
+              }
+            }
+
+            while (head < tail) {
+              const p = queue[head++];
+              const idx = p * 4;
+              let minD = 9999;
+              for (const s of seeds) {
+                const d = Math.hypot(src[idx] - s.r, src[idx + 1] - s.g, src[idx + 2] - s.b);
+                if (d < minD) minD = d;
+              }
+
+              if (minD <= tol) {
+                alphaMap[p] = 0;
+                const x = p % w, y = (p - x) / w;
+                if (x > 0 && !visited[p - 1]) { visited[p - 1] = 1; queue[tail++] = p - 1; }
+                if (x < w - 1 && !visited[p + 1]) { visited[p + 1] = 1; queue[tail++] = p + 1; }
+                if (y > 0 && !visited[p - w]) { visited[p - w] = 1; queue[tail++] = p - w; }
+                if (y < h - 1 && !visited[p + w]) { visited[p + w] = 1; queue[tail++] = p + w; }
+              } else if (feather > 0 && minD < maxDist) {
+                alphaMap[p] = Math.round(((minD - tol) / feather) * 255);
+              }
+            }
+
+            // Soften 1px boundary ring for anti-aliased hair/edges
+            if (feather > 0) {
+              const copy = new Uint8Array(alphaMap);
+              for (let y = 1; y < h - 1; y++) {
+                for (let x = 1; x < w - 1; x++) {
+                  const p = y * w + x;
+                  if (copy[p] > 0 && copy[p] < 255) {
+                    const avg = (copy[p - 1] + copy[p + 1] + copy[p - w] + copy[p + w] + copy[p] * 2) / 6;
+                    alphaMap[p] = Math.round(avg);
+                  }
+                }
               }
             }
           }
-          ctx.putImageData(imgData, 0, 0);
-          root.querySelector('#bgrColorInfo').textContent = `🎯 สีเป้าหมายที่ลบ: rgb(${r0}, ${g0}, ${b0}) • คลิกจุดอื่นบนรูปเพื่อดูดสีใหม่ได้ตลอด`;
+
+          if (manualAlphaDelta) {
+            for (let p = 0; p < totalPx; p++) {
+              if (manualAlphaDelta[p] === -1) alphaMap[p] = 0;
+              else if (manualAlphaDelta[p] === 1) alphaMap[p] = 255;
+            }
+          }
+          return alphaMap;
+        };
+
+        function processBg() {
+          if (!currentImg || !origDataCache) return;
+          const w = currentImg.width, h = currentImg.height;
+          canvas.width = w; canvas.height = h;
+
+          if (showOrig) {
+            ctx.putImageData(origDataCache, 0, 0);
+            return;
+          }
+
+          const src = origDataCache.data;
+          const alphaMap = computeSmoothAlpha(w, h, src);
+          const outImg = ctx.createImageData(w, h);
+          const dst = outImg.data;
+          const fillRgb = getFillRgb();
+
+          for (let p = 0; p < w * h; p++) {
+            const i = p * 4;
+            const a = alphaMap[p];
+            if (fillRgb) {
+              const t = a / 255;
+              dst[i] = Math.round(src[i] * t + fillRgb[0] * (1 - t));
+              dst[i + 1] = Math.round(src[i + 1] * t + fillRgb[1] * (1 - t));
+              dst[i + 2] = Math.round(src[i + 2] * t + fillRgb[2] * (1 - t));
+              dst[i + 3] = 255;
+            } else {
+              dst[i] = src[i];
+              dst[i + 1] = src[i + 1];
+              dst[i + 2] = src[i + 2];
+              dst[i + 3] = Math.round((src[i + 3] / 255) * a);
+            }
+          }
+          ctx.putImageData(outImg, 0, 0);
+
+          const countTxt = seedPoints.length ? `เลือกจุดสีเพิ่มแล้ว ${seedPoints.length} จุด` : 'ใช้จุดอ้างอิงมุมภาพอัตโนมัติ';
+          root.querySelector('#bgrColorInfo').textContent = `🎯 ${countTxt} • ความเนียนขอบ Feather: ${featherIn.value}px`;
           dlBtn.disabled = false;
-          root.querySelector('#bgrResetPick').disabled = !pickedRgb;
+          root.querySelector('#bgrCompare').disabled = false;
+          root.querySelector('#bgrUndoPick').disabled = seedPoints.length === 0;
+          root.querySelector('#bgrResetPick').disabled = seedPoints.length === 0 && !manualAlphaDelta;
         }
 
-        canvas.onclick = (e) => {
+        const getCanvasPt = (e) => {
+          const rect = canvas.getBoundingClientRect();
+          return {
+            x: Math.min(canvas.width - 1, Math.max(0, Math.floor((e.clientX - rect.left) * (canvas.width / (rect.width || canvas.width))))),
+            y: Math.min(canvas.height - 1, Math.max(0, Math.floor((e.clientY - rect.top) * (canvas.height / (rect.height || canvas.height)))))
+          };
+        };
+
+        const applyBrushAt = (pt, val) => {
           if (!currentImg) return;
+          const w = currentImg.width, h = currentImg.height;
+          if (!manualAlphaDelta) manualAlphaDelta = new Int8Array(w * h);
+          const r = parseInt(brushIn.value, 10) || 24;
+          const r2 = r * r;
+          for (let dy = -r; dy <= r; dy++) {
+            const ny = pt.y + dy;
+            if (ny < 0 || ny >= h) continue;
+            for (let dx = -r; dx <= r; dx++) {
+              const nx = pt.x + dx;
+              if (nx < 0 || nx >= w) continue;
+              if (dx * dx + dy * dy <= r2) {
+                manualAlphaDelta[ny * w + nx] = val;
+              }
+            }
+          }
+          processBg();
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+          if (!currentImg || !origDataCache) return;
+          const pt = getCanvasPt(e);
+          const tool = toolSel.value;
+          if (tool === 'pick') {
+            const idx = (pt.y * currentImg.width + pt.x) * 4;
+            const d = origDataCache.data;
+            seedPoints.push({ x: pt.x, y: pt.y, r: d[idx], g: d[idx + 1], b: d[idx + 2] });
+            processBg();
+            notify(`เพิ่มจุดลบพื้นหลัง rgb(${d[idx]}, ${d[idx + 1]}, ${d[idx + 2]}) แล้ว`);
+          } else {
+            e.preventDefault();
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+            isBrushing = true;
+            applyBrushAt(pt, tool === 'erase' ? -1 : 1);
+          }
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!isBrushing) return;
+          e.preventDefault();
+          applyBrushAt(getCanvasPt(e), toolSel.value === 'erase' ? -1 : 1);
+        });
+        const stopBrush = () => { isBrushing = false; };
+        canvas.addEventListener('pointerup', stopBrush);
+        canvas.addEventListener('pointercancel', stopBrush);
+
+        root.querySelector('#bgrFile').onchange = (e) => runSafe(async () => {
+          if (!e.target.files[0]) return;
+          currentImg = (await loadImageFile(e.target.files[0])).img;
           const tmp = document.createElement('canvas');
           tmp.width = currentImg.width; tmp.height = currentImg.height;
           const tctx = tmp.getContext('2d');
           tctx.drawImage(currentImg, 0, 0);
-          const rect = canvas.getBoundingClientRect();
-          const x = Math.min(tmp.width - 1, Math.max(0, Math.floor((e.clientX - rect.left) * (tmp.width / rect.width))));
-          const y = Math.min(tmp.height - 1, Math.max(0, Math.floor((e.clientY - rect.top) * (tmp.height / rect.height))));
-          const px = tctx.getImageData(x, y, 1, 1).data;
-          pickedRgb = [px[0], px[1], px[2]];
+          origDataCache = tctx.getImageData(0, 0, tmp.width, tmp.height);
+          seedPoints = [];
+          manualAlphaDelta = null;
           processBg();
-          notify(`ดูดสีพื้นหลังจุดใหม่ rgb(${px[0]}, ${px[1]}, ${px[2]}) แล้ว`);
-        };
+        }, 'ไม่สามารถโหลดรูปภาพได้');
 
-        root.querySelector('#bgrFile').onchange = async e => {
-          if (!e.target.files[0]) return;
-          currentImg = (await loadImageFile(e.target.files[0])).img;
-          pickedRgb = null;
-          processBg();
-        };
         bgModeSel.onchange = () => {
           root.querySelector('#bgrCustomColWrap').style.display = bgModeSel.value === 'custom' ? 'flex' : 'none';
           processBg();
         };
         customColIn.oninput = processBg;
-        root.querySelector('#bgrResetPick').onclick = () => { pickedRgb = null; processBg(); };
+        modeSel.onchange = processBg;
+        root.querySelector('#bgrUndoPick').onclick = () => { seedPoints.pop(); processBg(); };
+        root.querySelector('#bgrResetPick').onclick = () => { seedPoints = []; manualAlphaDelta = null; processBg(); notify('รีเซ็ตจุดสีและรอยแปรงแล้ว'); };
         tolIn.oninput = () => { root.querySelector('#bgrTolVal').textContent = tolIn.value; processBg(); };
-        dlBtn.onclick = () => triggerDownload(canvas.toDataURL('image/png'), bgModeSel.value === 'transparent' ? 'no_bg.png' : 'new_bg.png');
+        featherIn.oninput = () => { root.querySelector('#bgrFeatherVal').textContent = featherIn.value; processBg(); };
+        brushIn.oninput = () => { root.querySelector('#bgrBrushVal').textContent = brushIn.value; };
+
+        const cmpBtn = root.querySelector('#bgrCompare');
+        cmpBtn.onpointerdown = () => { showOrig = true; processBg(); };
+        cmpBtn.onpointerup = () => { showOrig = false; processBg(); };
+        cmpBtn.onpointerleave = () => { if (showOrig) { showOrig = false; processBg(); } };
+
+        dlBtn.onclick = () => triggerDownload(canvas.toDataURL('image/png'), bgModeSel.value === 'transparent' ? 'smooth_no_bg.png' : 'smooth_new_bg.png');
       },
 
       'img-inpainting': (root) => {
@@ -5414,230 +5590,398 @@ https://example.com/item-2
       'thai-num-formatter': (root) => {
         const thDigits = ['๐', '๑', '๒', '๓', '๔', '๕', '๖', '๗', '๘', '๙'];
         root.innerHTML = `
-          <textarea id="tnfIn" class="textarea" placeholder="พิมพ์ข้อความหรือตัวเลข เช่น วันที่ ๑๕ พฤศจิกายน ๒๕๖๙ ยอดรวม 12500 บาท"></textarea>
+          <div class="field"><label>ข้อความต้นฉบับ</label><textarea id="tnfIn" class="textarea" placeholder="วางข้อความที่มีตัวเลขไทยหรืออารบิก เช่น วันที่ 21 ธ.ค. 2569..."></textarea></div>
           <div class="controls-row" style="margin-top:10px;">
-            <button type="button" class="btn btn-primary" id="tnfToTh">แปลงเป็นเลขไทย (๑๒๓)</button>
-            <button type="button" class="btn btn-secondary" id="tnfToAr">แปลงเป็นเลขอารบิก (123)</button>
+            <button type="button" class="btn btn-primary" id="tnfToTh">แปลงเป็นเลขไทย (๐-๙)</button>
+            <button type="button" class="btn btn-secondary" id="tnfToAr">แปลงเป็นเลขอารบิก (0-9)</button>
             <button type="button" class="btn btn-secondary" id="tnfSpace">จัดเว้นวรรคไทย-อังกฤษ/ตัวเลข</button>
-            <button type="button" class="btn btn-secondary" id="tnfCopy">📋 คัดลอก</button>
+            <button type="button" class="btn btn-secondary" id="tnfCopy">📋 คัดลอกผลลัพธ์</button>
           </div>
-          <textarea id="tnfOut" class="textarea" style="margin-top:10px;" readonly></textarea>
+          <div class="field" style="margin-top:10px;"><label>ผลลัพธ์</label><textarea id="tnfOut" class="textarea" readonly></textarea></div>
         `;
-        const inEl = root.querySelector('#tnfIn'), outEl = root.querySelector('#tnfOut');
+        const inEl = root.querySelector('#tnfIn');
+        const outEl = root.querySelector('#tnfOut');
         root.querySelector('#tnfToTh').onclick = () => {
           outEl.value = inEl.value.replace(/[0-9]/g, d => thDigits[Number(d)]);
         };
         root.querySelector('#tnfToAr').onclick = () => {
-          outEl.value = inEl.value.replace(/[๐-๙]/g, d => String(thDigits.indexOf(d)));
+          outEl.value = inEl.value.replace(/[๐-๙]/g, ch => String(thDigits.indexOf(ch)));
         };
         root.querySelector('#tnfSpace').onclick = () => {
           outEl.value = inEl.value
             .replace(/([\u0E00-\u0E7F])([A-Za-z0-9])/g, '$1 $2')
             .replace(/([A-Za-z0-9])([\u0E00-\u0E7F])/g, '$1 $2');
         };
-        root.querySelector('#tnfCopy').onclick = () => {
-          if (outEl.value) copyToClipboard(outEl.value, 'คัดลอกผลลัพธ์แล้ว!');
-        };
+        root.querySelector('#tnfCopy').onclick = () => copyToClipboard(outEl.value, 'คัดลอกผลลัพธ์แล้ว!');
       },
 
-      'case-headline-checker': (root) => {
-        root.innerHTML = `
-          <textarea id="chcIn" class="textarea" placeholder="พิมพ์หัวข้อบทความหรือข้อความภาษาอังกฤษ/ไทย..."></textarea>
-          <div class="controls-row" style="margin-top:10px;">
-            <button type="button" class="btn btn-secondary" id="chcUp">UPPERCASE</button>
-            <button type="button" class="btn btn-secondary" id="chcLow">lowercase</button>
-            <button type="button" class="btn btn-secondary" id="chcTitle">Title Case</button>
-            <button type="button" class="btn btn-primary" id="chcCopy">📋 คัดลอก</button>
-          </div>
-          <div id="chcMeta" style="font-size:12.5px; color:var(--muted); margin-top:8px;">ความยาว: 0 ตัวอักษร (แนะนำหัวข้อ SEO ประมาณ 50-60 ตัวอักษร)</div>
-          <textarea id="chcOut" class="textarea" style="margin-top:8px;" readonly></textarea>
-        `;
-        const inEl = root.querySelector('#chcIn'), outEl = root.querySelector('#chcOut'), metaEl = root.querySelector('#chcMeta');
-        const updateMeta = (str) => {
-          metaEl.textContent = `ความยาวผลลัพธ์: ${str.length} ตัวอักษร (แนะนำหัวข้อ SEO ประมาณ 50-60 ตัวอักษร)`;
-        };
-        root.querySelector('#chcUp').onclick = () => { outEl.value = inEl.value.toUpperCase(); updateMeta(outEl.value); };
-        root.querySelector('#chcLow').onclick = () => { outEl.value = inEl.value.toLowerCase(); updateMeta(outEl.value); };
-        root.querySelector('#chcTitle').onclick = () => {
-          outEl.value = inEl.value.replace(/\b\w+/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase());
-          updateMeta(outEl.value);
-        };
-        root.querySelector('#chcCopy').onclick = () => {
-          if (outEl.value) copyToClipboard(outEl.value, 'คัดลอกข้อความแล้ว!');
-        };
-      },
+      'thai-postal-code': (root) => {
+        const POSTAL_DB = [
+          // กรุงเทพมหานคร และปริมณฑล
+          { zip: '10100', district: 'ป้อมปราบศัตรูพ่าย / สัมพันธวงศ์', province: 'กรุงเทพมหานคร' },
+          { zip: '10110', district: 'คลองเตย / วัฒนา', province: 'กรุงเทพมหานคร' },
+          { zip: '10120', district: 'บางคอแหลม / ยานนาวา / สาทร', province: 'กรุงเทพมหานคร' },
+          { zip: '10140', district: 'ราษฎร์บูรณะ / ทุ่งครุ', province: 'กรุงเทพมหานคร' },
+          { zip: '10150', district: 'จอมทอง / บางขุนเทียน / บางบอน', province: 'กรุงเทพมหานคร' },
+          { zip: '10160', district: 'ภาษีเจริญ / บางแค / หนองแขม', province: 'กรุงเทพมหานคร' },
+          { zip: '10170', district: 'ตลิ่งชัน / ทวีวัฒนา', province: 'กรุงเทพมหานคร' },
+          { zip: '10200', district: 'พระนคร', province: 'กรุงเทพมหานคร' },
+          { zip: '10210', district: 'ดอนเมือง / หลักสี่', province: 'กรุงเทพมหานคร' },
+          { zip: '10220', district: 'บางเขน / สายไหม', province: 'กรุงเทพมหานคร' },
+          { zip: '10230', district: 'ลาดพร้าว / คันนายาว / บึงกุ่ม', province: 'กรุงเทพมหานคร' },
+          { zip: '10240', district: 'บางกะปิ / สะพานสูง', province: 'กรุงเทพมหานคร' },
+          { zip: '10250', district: 'สวนหลวง / ประเวศ', province: 'กรุงเทพมหานคร' },
+          { zip: '10260', district: 'พระโขนง / บางนา', province: 'กรุงเทพมหานคร' },
+          { zip: '10300', district: 'ดุสิต', province: 'กรุงเทพมหานคร' },
+          { zip: '10310', district: 'ห้วยขวาง / วังทองหลาง', province: 'กรุงเทพมหานคร' },
+          { zip: '10330', district: 'ปทุมวัน', province: 'กรุงเทพมหานคร' },
+          { zip: '10400', district: 'พญาไท / ราชเทวี / ดินแดง', province: 'กรุงเทพมหานคร' },
+          { zip: '10500', district: 'บางรัก', province: 'กรุงเทพมหานคร' },
+          { zip: '10510', district: 'มีนบุรี / คลองสามวา', province: 'กรุงเทพมหานคร' },
+          { zip: '10520', district: 'ลาดกระบัง', province: 'กรุงเทพมหานคร' },
+          { zip: '10530', district: 'หนองจอก', province: 'กรุงเทพมหานคร' },
+          { zip: '10600', district: 'ธนบุรี / คลองสาน', province: 'กรุงเทพมหานคร' },
+          { zip: '10700', district: 'บางพลัด / บางกอกน้อย', province: 'กรุงเทพมหานคร' },
+          { zip: '10800', district: 'บางซื่อ', province: 'กรุงเทพมหานคร' },
+          { zip: '10900', district: 'จตุจักร', province: 'กรุงเทพมหานคร' },
+          // สมุทรปราการ
+          { zip: '10270', district: 'เมืองสมุทรปราการ / พระประแดง (บางส่วน)', province: 'สมุทรปราการ' },
+          { zip: '10280', district: 'บางปู / เมืองสมุทรปราการ', province: 'สมุทรปราการ' },
+          { zip: '10290', district: 'พระสมุทรเจดีย์ / พระประแดง', province: 'สมุทรปราการ' },
+          { zip: '10540', district: 'บางพลี / บางเสาธง', province: 'สมุทรปราการ' },
+          { zip: '10550', district: 'บางบ่อ', province: 'สมุทรปราการ' },
+          { zip: '10560', district: 'บางบ่อ (บางส่วน)', province: 'สมุทรปราการ' },
+          // นนทบุรี
+          { zip: '11000', district: 'เมืองนนทบุรี', province: 'นนทบุรี' },
+          { zip: '11110', district: 'บางบัวทอง', province: 'นนทบุรี' },
+          { zip: '11120', district: 'ปากเกร็ด', province: 'นนทบุรี' },
+          { zip: '11130', district: 'บางกรวย', province: 'นนทบุรี' },
+          { zip: '11140', district: 'บางใหญ่', province: 'นนทบุรี' },
+          { zip: '11150', district: 'ไทรน้อย', province: 'นนทบุรี' },
+          // ปทุมธานี
+          { zip: '12000', district: 'เมืองปทุมธานี', province: 'ปทุมธานี' },
+          { zip: '12110', district: 'ธัญบุรี', province: 'ปทุมธานี' },
+          { zip: '12120', district: 'คลองหลวง', province: 'ปทุมธานี' },
+          { zip: '12130', district: 'ลำลูกกา / ธัญบุรี (รังสิต)', province: 'ปทุมธานี' },
+          { zip: '12140', district: 'ลาดหลุมแก้ว', province: 'ปทุมธานี' },
+          { zip: '12150', district: 'ลำลูกกา', province: 'ปทุมธานี' },
+          { zip: '12160', district: 'สามโคก', province: 'ปทุมธานี' },
+          { zip: '12170', district: 'หนองเสือ', province: 'ปทุมธานี' },
+          // ภาคกลาง & ตะวันออก & ตะวันตก
+          { zip: '13000', district: 'พระนครศรีอยุธยา', province: 'พระนครศรีอยุธยา' },
+          { zip: '14000', district: 'เมืองอ่างทอง', province: 'อ่างทอง' },
+          { zip: '15000', district: 'เมืองลพบุรี', province: 'ลพบุรี' },
+          { zip: '16000', district: 'เมืองสิงห์บุรี', province: 'สิงห์บุรี' },
+          { zip: '17000', district: 'เมืองชัยนาท', province: 'ชัยนาท' },
+          { zip: '18000', district: 'เมืองสระบุรี', province: 'สระบุรี' },
+          { zip: '20000', district: 'เมืองชลบุรี', province: 'ชลบุรี' },
+          { zip: '20110', district: 'ศรีราชา', province: 'ชลบุรี' },
+          { zip: '20130', district: 'บางละมุง / บางแสน', province: 'ชลบุรี' },
+          { zip: '20150', district: 'บางละมุง (พัทยา)', province: 'ชลบุรี' },
+          { zip: '20180', district: 'สัตหีบ', province: 'ชลบุรี' },
+          { zip: '21000', district: 'เมืองระยอง', province: 'ระยอง' },
+          { zip: '21140', district: 'ปลวกแดง', province: 'ระยอง' },
+          { zip: '22000', district: 'เมืองจันทบุรี', province: 'จันทบุรี' },
+          { zip: '23000', district: 'เมืองตราด', province: 'ตราด' },
+          { zip: '24000', district: 'เมืองฉะเชิงเทรา', province: 'ฉะเชิงเทรา' },
+          { zip: '25000', district: 'เมืองปราจีนบุรี', province: 'ปราจีนบุรี' },
+          { zip: '26000', district: 'เมืองนครนายก', province: 'นครนายก' },
+          { zip: '27000', district: 'เมืองสระแก้ว', province: 'สระแก้ว' },
+          { zip: '70000', district: 'เมืองราชบุรี', province: 'ราชบุรี' },
+          { zip: '71000', district: 'เมืองกาญจนบุรี', province: 'กาญจนบุรี' },
+          { zip: '72000', district: 'เมืองสุพรรณบุรี', province: 'สุพรรณบุรี' },
+          { zip: '73000', district: 'เมืองนครปฐม', province: 'นครปฐม' },
+          { zip: '73110', district: 'สามพราน', province: 'นครปฐม' },
+          { zip: '73170', district: 'พุทธมณฑล (ศาลายา)', province: 'นครปฐม' },
+          { zip: '74000', district: 'เมืองสมุทรสาคร', province: 'สมุทรสาคร' },
+          { zip: '75000', district: 'เมืองสมุทรสงคราม', province: 'สมุทรสงคราม' },
+          { zip: '76000', district: 'เมืองเพชรบุรี', province: 'เพชรบุรี' },
+          { zip: '76120', district: 'ชะอำ', province: 'เพชรบุรี' },
+          { zip: '77000', district: 'เมืองประจวบคีรีขันธ์', province: 'ประจวบคีรีขันธ์' },
+          { zip: '77110', district: 'หัวหิน', province: 'ประจวบคีรีขันธ์' },
+          // ภาคตะวันออกเฉียงเหนือ (อีสาน)
+          { zip: '30000', district: 'เมืองนครราชสีมา', province: 'นครราชสีมา' },
+          { zip: '30130', district: 'ปากช่อง', province: 'นครราชสีมา' },
+          { zip: '31000', district: 'เมืองบุรีรัมย์', province: 'บุรีรัมย์' },
+          { zip: '32000', district: 'เมืองสุรินทร์', province: 'สุรินทร์' },
+          { zip: '33000', district: 'เมืองศรีสะเกษ', province: 'ศรีสะเกษ' },
+          { zip: '34000', district: 'เมืองอุบลราชธานี', province: 'อุบลราชธานี' },
+          { zip: '35000', district: 'เมืองยโสธร', province: 'ยโสธร' },
+          { zip: '36000', district: 'เมืองชัยภูมิ', province: 'ชัยภูมิ' },
+          { zip: '37000', district: 'เมืองอำนาจเจริญ', province: 'อำนาจเจริญ' },
+          { zip: '38000', district: 'เมืองบึงกาฬ', province: 'บึงกาฬ' },
+          { zip: '39000', district: 'เมืองหนองบัวลำภู', province: 'หนองบัวลำภู' },
+          { zip: '40000', district: 'เมืองขอนแก่น', province: 'ขอนแก่น' },
+          { zip: '41000', district: 'เมืองอุดรธานี', province: 'อุดรธานี' },
+          { zip: '42000', district: 'เมืองเลย', province: 'เลย' },
+          { zip: '43000', district: 'เมืองหนองคาย', province: 'หนองคาย' },
+          { zip: '44000', district: 'เมืองมหาสารคาม', province: 'มหาสารคาม' },
+          { zip: '45000', district: 'เมืองร้อยเอ็ด', province: 'ร้อยเอ็ด' },
+          { zip: '46000', district: 'เมืองกาฬสินธุ์', province: 'กาฬสินธุ์' },
+          { zip: '47000', district: 'เมืองสกลนคร', province: 'สกลนคร' },
+          { zip: '48000', district: 'เมืองนครพนม', province: 'นครพนม' },
+          { zip: '49000', district: 'เมืองมุกดาหาร', province: 'มุกดาหาร' },
+          // ภาคเหนือ
+          { zip: '50000', district: 'เมืองเชียงใหม่', province: 'เชียงใหม่' },
+          { zip: '50100', district: 'เมืองเชียงใหม่ (แม่เหียะ/สุเทพ)', province: 'เชียงใหม่' },
+          { zip: '50200', district: 'เมืองเชียงใหม่ (ช้างเผือก/นิมมาน)', province: 'เชียงใหม่' },
+          { zip: '50180', district: 'แม่ริม', province: 'เชียงใหม่' },
+          { zip: '50230', district: 'หางดง', province: 'เชียงใหม่' },
+          { zip: '51000', district: 'เมืองลำพูน', province: 'ลำพูน' },
+          { zip: '52000', district: 'เมืองลำปาง', province: 'ลำปาง' },
+          { zip: '53000', district: 'เมืองอุตรดิตถ์', province: 'อุตรดิตถ์' },
+          { zip: '54000', district: 'เมืองแพร่', province: 'แพร่' },
+          { zip: '55000', district: 'เมืองน่าน', province: 'น่าน' },
+          { zip: '56000', district: 'เมืองพะเยา', province: 'พะเยา' },
+          { zip: '57000', district: 'เมืองเชียงราย', province: 'เชียงราย' },
+          { zip: '58000', district: 'เมืองแม่ฮ่องสอน', province: 'แม่ฮ่องสอน' },
+          { zip: '60000', district: 'เมืองนครสวรรค์', province: 'นครสวรรค์' },
+          { zip: '61000', district: 'เมืองอุทัยธานี', province: 'อุทัยธานี' },
+          { zip: '62000', district: 'เมืองกำแพงเพชร', province: 'กำแพงเพชร' },
+          { zip: '63000', district: 'เมืองตาก', province: 'ตาก' },
+          { zip: '63110', district: 'แม่สอด', province: 'ตาก' },
+          { zip: '64000', district: 'เมืองสุโขทัย', province: 'สุโขทัย' },
+          { zip: '65000', district: 'เมืองพิษณุโลก', province: 'พิษณุโลก' },
+          { zip: '66000', district: 'เมืองพิจิตร', province: 'พิจิตร' },
+          { zip: '67000', district: 'เมืองเพชรบูรณ์', province: 'เพชรบูรณ์' },
+          // ภาคใต้
+          { zip: '80000', district: 'เมืองนครศรีธรรมราช', province: 'นครศรีธรรมราช' },
+          { zip: '81000', district: 'เมืองกระบี่', province: 'กระบี่' },
+          { zip: '82000', district: 'เมืองพังงา', province: 'พังงา' },
+          { zip: '83000', district: 'เมืองภูเก็ต', province: 'ภูเก็ต' },
+          { zip: '83120', district: 'กะทู้ / ป่าตอง', province: 'ภูเก็ต' },
+          { zip: '84000', district: 'เมืองสุราษฎร์ธานี', province: 'สุราษฎร์ธานี' },
+          { zip: '84320', district: 'เกาะสมุย', province: 'สุราษฎร์ธานี' },
+          { zip: '85000', district: 'เมืองระนอง', province: 'ระนอง' },
+          { zip: '86000', district: 'เมืองชุมพร', province: 'ชุมพร' },
+          { zip: '90000', district: 'เมืองสงขลา', province: 'สงขลา' },
+          { zip: '90110', district: 'หาดใหญ่', province: 'สงขลา' },
+          { zip: '91000', district: 'เมืองสตูล', province: 'สตูล' },
+          { zip: '92000', district: 'เมืองตรัง', province: 'ตรัง' },
+          { zip: '93000', district: 'เมืองพัทลุง', province: 'พัทลุง' },
+          { zip: '94000', district: 'เมืองปัตตานี', province: 'ปัตตานี' },
+          { zip: '95000', district: 'เมืองยะลา', province: 'ยะลา' },
+          { zip: '96000', district: 'เมืองนราธิวาส', province: 'นราธิวาส' }
+        ];
 
-      'keyword-frequency': (root) => {
-        root.innerHTML = `
-          <textarea id="kfIn" class="textarea" style="min-height:140px;" placeholder="วางบทความหรือข้อความเพื่อวิเคราะห์คำที่พบบ่อย..."></textarea>
-          <div class="controls-row" style="margin-top:10px;">
-            <button type="button" class="btn btn-primary" id="kfRun">📊 วิเคราะห์ความถี่คำ</button>
-            <button type="button" class="btn btn-secondary" id="kfCsv" disabled>📥 ดาวน์โหลด (.CSV)</button>
-          </div>
-          <div id="kfTable" class="table-wrap"></div>
-        `;
-        let lastRows = [];
-        const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
-        root.querySelector('#kfRun').onclick = () => {
-          const txt = root.querySelector('#kfIn').value.trim();
-          if (!txt) return notify('กรุณาวางข้อความก่อนวิเคราะห์', 'error');
-          const tokens = [];
-          if (seg) {
-            for (const s of seg.segment(txt)) {
-              const w = s.segment.trim();
-              if (s.isWordLike && w.length >= 2) tokens.push(w.toLowerCase());
-            }
-          } else {
-            txt.split(/[\s,.!?;:"'()\[\]]+/).forEach(w => { if (w.length >= 2) tokens.push(w.toLowerCase()); });
-          }
-          const counts = new Map();
-          tokens.forEach(t => counts.set(t, (counts.get(t) || 0) + 1));
-          const total = tokens.length || 1;
-          lastRows = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 25).map(([word, cnt]) => ({
-            word, cnt, pct: ((cnt / total) * 100).toFixed(1) + '%'
-          }));
-          root.querySelector('#kfTable').innerHTML = `<table><thead><tr><th>ลำดับ</th><th>คำ / คีย์เวิร์ด</th><th>จำนวนครั้ง</th><th>สัดส่วน</th></tr></thead><tbody>${lastRows.map((r, i) => `<tr><td>${i + 1}</td><td><b>${escapeHtml(r.word)}</b></td><td>${r.cnt}</td><td>${r.pct}</td></tr>`).join('')}</tbody></table>`;
-          root.querySelector('#kfCsv').disabled = lastRows.length === 0;
-        };
-        root.querySelector('#kfCsv').onclick = () => {
-          if (!lastRows.length) return;
-          const csv = ['คำ,จำนวนครั้ง,สัดส่วน', ...lastRows.map(r => `"${r.word.replace(/"/g, '""')}",${r.cnt},"${r.pct}"`)].join('\n');
-          downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }), 'keyword_frequency.csv');
-        };
-      },
+        const provinces = [...new Set(POSTAL_DB.map(r => r.province))].sort((a, b) => a.localeCompare(b, 'th'));
 
-      'morse-code-tool': (root) => {
-        const morseMap = {
-          A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.', F: '..-.', G: '--.', H: '....', I: '..', J: '.---',
-          K: '-.-', L: '.-..', M: '--', N: '-.', O: '---', P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-',
-          U: '..-', V: '...-', W: '.--', X: '-..-', Y: '-.--', Z: '--..',
-          '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-', '5': '.....',
-          '6': '-....', '7': '--...', '8': '---..', '9': '----.'
-        };
-        const revMap = Object.fromEntries(Object.entries(morseMap).map(([k, v]) => [v, k]));
         root.innerHTML = `
-          <textarea id="mcIn" class="textarea" placeholder="พิมพ์ข้อความภาษาอังกฤษ/ตัวเลข หรือรหัสมอร์ส (.- / -...)"></textarea>
-          <div class="controls-row" style="margin-top:10px;">
-            <button type="button" class="btn btn-primary" id="mcEnc">📡 แปลงเป็นรหัสมอร์ส</button>
-            <button type="button" class="btn btn-secondary" id="mcDec">🔤 ถอดรหัสกลับเป็นตัวอักษร</button>
-            <button type="button" class="btn btn-secondary" id="mcBeep">🔊 เล่นเสียงมอร์ส</button>
-          </div>
-          <textarea id="mcOut" class="textarea" style="margin-top:10px; font-family:monospace;" readonly></textarea>
-        `;
-        const inEl = root.querySelector('#mcIn'), outEl = root.querySelector('#mcOut');
-        root.querySelector('#mcEnc').onclick = () => {
-          outEl.value = inEl.value.toUpperCase().split(/\s+/).map(word =>
-            word.split('').map(ch => morseMap[ch] || '').filter(Boolean).join(' ')
-          ).filter(Boolean).join(' / ');
-        };
-        root.querySelector('#mcDec').onclick = () => {
-          outEl.value = inEl.value.trim().split(/\s*\/\s*/).map(word =>
-            word.trim().split(/\s+/).map(code => revMap[code] || '').join('')
-          ).join(' ');
-        };
-        root.querySelector('#mcBeep').onclick = () => {
-          const codeStr = (outEl.value || inEl.value).trim();
-          if (!codeStr) return notify('ไม่มีรหัสมอร์สให้เล่นเสียง', 'error');
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) return;
-          const actx = new Ctx();
-          let t = actx.currentTime + 0.05;
-          for (const ch of codeStr) {
-            if (ch === '.' || ch === '-') {
-              const dur = ch === '.' ? 0.08 : 0.22;
-              const osc = actx.createOscillator();
-              const gain = actx.createGain();
-              osc.type = 'sine'; osc.frequency.value = 660;
-              gain.gain.setValueAtTime(0.15, t);
-              gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-              osc.connect(gain); gain.connect(actx.destination);
-              osc.start(t); osc.stop(t + dur);
-              t += dur + 0.07;
-            } else {
-              t += 0.14;
-            }
-          }
-          setTimeout(() => actx.close().catch(() => {}), Math.min(8000, Math.round((t - actx.currentTime + 0.2) * 1000)));
-        };
-      },
-
-      'img-ocr': (root) => {
-        root.innerHTML = `
-          <label class="dropzone"><input type="file" id="ocrFile" accept="image/*"><div class="dropzone-title">เลือกรูปภาพเอกสารที่มีข้อความ (รองรับภาษาไทย + อังกฤษ)</div></label>
           <div class="controls-row">
-            <button type="button" class="btn btn-primary" id="ocrRun">🔍 สแกนดึงข้อความจากรูป (OCR)</button>
-            <button type="button" class="btn btn-secondary" id="ocrCopy">📋 คัดลอกข้อความ</button>
-            <button type="button" class="btn btn-secondary" id="ocrToTr">🌐 ส่งไปแปลภาษา</button>
-            <button type="button" class="btn btn-secondary" id="ocrToSum">📑 ส่งไปสรุปความ</button>
-            <button type="button" class="btn btn-secondary" id="ocrToPdf">📄 ส่งไปทำ PDF</button>
+            <div class="field" style="flex:2;">
+              <label>ค้นหาด้วยชื่อเขต / อำเภอ / จังหวัด / เลขรหัสไปรษณีย์</label>
+              <input type="search" id="tpcQuery" class="input" placeholder="เช่น บางพลี, 10540, เชียงใหม่, หาดใหญ่...">
+            </div>
+            <div class="field" style="max-width:240px;">
+              <label>กรองตามจังหวัด</label>
+              <select id="tpcProv" class="select">
+                <option value="">ทุกจังหวัด (${provinces.length})</option>
+                ${provinces.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
+              </select>
+            </div>
+            <button type="button" class="btn btn-secondary" id="tpcClear">ล้างคำค้น</button>
           </div>
-          <div id="ocrStatus" style="font-size:13px; color:var(--brand-dark); margin-bottom:8px;"></div>
-          <textarea id="ocrOut" class="textarea" style="min-height:160px;" placeholder="ข้อความที่สแกนได้จะปรากฏที่นี่..."></textarea>
+          <div id="tpcCount" style="font-size:13px; font-weight:700; color:var(--brand-dark); margin-bottom:8px;"></div>
+          <div id="tpcTable" class="table-wrap"></div>
         `;
-        root.querySelector('#ocrRun').onclick = async () => {
-          const f = root.querySelector('#ocrFile').files?.[0];
-          if (!f) return notify('กรุณาเลือกรูปภาพก่อน', 'error');
-          const st = root.querySelector('#ocrStatus');
-          st.textContent = '⏳ กำลังประมวลผล OCR ภาษาไทยและอังกฤษ (อาจใช้เวลา 5-15 วินาที)...';
-          try {
-            const res = await Tesseract.recognize(f, 'tha+eng', {
-              logger: m => { if (m.status === 'recognizing text') st.textContent = `⏳ กำลังอ่านข้อความ... ${Math.round(m.progress * 100)}%`; }
-            });
-            root.querySelector('#ocrOut').value = res.data.text;
-            st.textContent = '✅ สแกนข้อความเสร็จสมบูรณ์!';
-            notify('ดึงข้อความจากรูปสำเร็จ!');
-          } catch (e) {
-            st.textContent = '❌ ไม่สามารถสแกนรูปภาพได้';
-            notify('เกิดข้อผิดพลาดในการสแกน OCR', 'error');
+
+        const qIn = root.querySelector('#tpcQuery');
+        const pSel = root.querySelector('#tpcProv');
+        const countEl = root.querySelector('#tpcCount');
+        const tableEl = root.querySelector('#tpcTable');
+
+        const render = () => {
+          const q = qIn.value.trim().toLowerCase();
+          const prov = pSel.value;
+          const rows = POSTAL_DB.filter(r => {
+            if (prov && r.province !== prov) return false;
+            if (!q) return true;
+            return r.zip.includes(q) || r.district.toLowerCase().includes(q) || r.province.toLowerCase().includes(q);
+          });
+
+          countEl.textContent = `พบข้อมูลทั้งหมด ${rows.length} รายการ (ครอบคลุม 77 จังหวัดหลักทั่วไทย)`;
+          if (!rows.length) {
+            tableEl.innerHTML = '<div style="padding:20px; text-align:center; color:var(--muted);">ไม่พบรหัสไปรษณีย์ที่ตรงกับคำค้นหา</div>';
+            return;
           }
+
+          tableEl.innerHTML = `
+            <table>
+              <thead><tr><th style="width:130px;">รหัสไปรษณีย์</th><th>อำเภอ / เขต</th><th>จังหวัด</th><th style="width:120px;">จัดการ</th></tr></thead>
+              <tbody>
+                ${rows.map((r, i) => `
+                  <tr>
+                    <td><b style="font-size:16px; color:var(--brand-dark); letter-spacing:1px;">${escapeHtml(r.zip)}</b></td>
+                    <td>${escapeHtml(r.district)}</td>
+                    <td>${escapeHtml(r.province)}</td>
+                    <td><button type="button" class="btn btn-secondary" data-zip-cp="${escapeHtml(r.zip)}" style="padding:4px 10px; font-size:12px;">📋 คัดลอก</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+
+          tableEl.querySelectorAll('[data-zip-cp]').forEach(btn => {
+            btn.onclick = () => copyToClipboard(btn.dataset.zipCp, `คัดลอกรหัสไปรษณีย์ ${btn.dataset.zipCp} แล้ว!`);
+          });
         };
-        root.querySelector('#ocrCopy').onclick = () => {
-          const v = root.querySelector('#ocrOut').value;
-          if (v) copyToClipboard(v, 'คัดลอกข้อความแล้ว!');
-        };
-        root.querySelector('#ocrToTr').onclick = () => sendTextToTool('translator-tool', '#trIn', root.querySelector('#ocrOut').value);
-        root.querySelector('#ocrToSum').onclick = () => sendTextToTool('text-summarizer', '#tsIn', root.querySelector('#ocrOut').value);
-        root.querySelector('#ocrToPdf').onclick = () => sendTextToTool('word-to-pdf', '#w2pText', root.querySelector('#ocrOut').value);
+
+        qIn.oninput = render;
+        pSel.onchange = render;
+        root.querySelector('#tpcClear').onclick = () => { qIn.value = ''; pSel.value = ''; render(); };
+        render();
       },
 
       'office-formula-finder': (root) => {
-        const formulas = [
-          { title: 'XLOOKUP (ค้นหาข้อมูลสมัยใหม่)', code: '=XLOOKUP(A2, D:D, E:E, "ไม่พบข้อมูล")', desc: 'ค้นหาค่าจากคอลัมน์หรือแถวใดก็ได้ ยืดหยุ่นกว่า VLOOKUP' },
-          { title: 'VLOOKUP (ค้นหาจากคอลัมน์ซ้ายสุด)', code: '=VLOOKUP(A2, D2:F100, 3, FALSE)', desc: 'ค้นหาค่าในคอลัมน์แรกของตารางแล้วดึงข้อมูลคอลัมน์ที่ระบุ' },
-          { title: 'INDEX + MATCH (ค้นหายืดหยุ่นรองรับหลายเวอร์ชัน)', code: '=INDEX(E2:E100, MATCH(A2, D2:D100, 0))', desc: 'ค้นหาข้อมูลได้ทั้งแนวตั้งและแนวนอน โดยไม่จำกัดว่าคอลัมน์คำตอบต้องอยู่ขวา' },
-          { title: 'SUMIFS (รวมยอดตามหลายเงื่อนไข)', code: '=SUMIFS(C:C, A:A, "ชำระแล้ว", B:B, ">1000")', desc: 'หาผลรวมตัวเลขที่ตรงตามเงื่อนไขทั้งหมดที่กำหนด' },
-          { title: 'COUNTIFS (นับจำนวนตามเงื่อนไข)', code: '=COUNTIFS(A:A, "ค้างชำระ", B:B, "อาคาร B")', desc: 'นับจำนวนรายการที่ตรงตามเงื่อนไขที่กำหนด' },
-          { title: 'AVERAGEIFS (หาค่าเฉลี่ยตามหลายเงื่อนไข)', code: '=AVERAGEIFS(C:C, A:A, "ชำระแล้ว", B:B, "อาคาร A")', desc: 'คำนวณค่าเฉลี่ยเฉพาะแถวที่ตรงกับเงื่อนไขที่ระบุ' },
-          { title: 'IF (ตรวจสอบเงื่อนไข)', code: '=IF(B2>=50, "ผ่านเกณฑ์", "ไม่ผ่าน")', desc: 'ตรวจสอบเงื่อนไข ถ้าจริงแสดงค่าหนึ่ง ถ้าเท็จแสดงอีกค่าหนึ่ง' },
-          { title: 'IFS (ตรวจสอบหลายเงื่อนไขเรียงลำดับ)', code: '=IFS(A2>=80, "A", A2>=70, "B", A2>=60, "C", TRUE, "F")', desc: 'เขียนเงื่อนไขหลายชั้นให้อ่านง่ายกว่าการซ้อน IF หลายชั้น' },
-          { title: 'IFERROR (ดักจับข้อผิดพลาดและแสดงค่าสำรอง)', code: '=IFERROR(C2/B2, 0)', desc: 'ป้องกันการแสดง #DIV/0!, #N/A หรือ #VALUE! ในตารางรายงาน' },
-          { title: 'DATEDIF (คำนวณอายุ/ระยะเวลา)', code: '=DATEDIF(A2, TODAY(), "Y") & " ปี"', desc: 'คำนวณผลต่างระหว่างวันเริ่มต้นและวันสิ้นสุดเป็นปี/เดือน/วัน' },
-          { title: 'NETWORKDAYS (นับวันทำงานไม่รวมเสาร์-อาทิตย์)', code: '=NETWORKDAYS(A2, B2, D2:D10)', desc: 'นับจำนวนวันทำงานระหว่าง 2 วันที่ โดยหักวันหยุดสุดสัปดาห์และวันหยุดนักขัตฤกษ์' },
-          { title: 'EOMONTH (หาวันสิ้นเดือน)', code: '=EOMONTH(TODAY(), 0)', desc: 'หาวันสุดท้ายของเดือนปัจจุบัน หรือระบุเลขเดือนล่วงหน้า/ย้อนหลัง' },
-          { title: 'TEXTJOIN (รวมข้อความคั่นด้วยเครื่องหมาย)', code: '=TEXTJOIN(", ", TRUE, A2:A10)', desc: 'รวมข้อความหลายเซลล์เข้าด้วยกันโดยข้ามเซลล์ว่างอัตโนมัติ' },
-          { title: 'TRIM + CLEAN (ล้างช่องว่างเกินและอักขระซ่อน)', code: '=TRIM(CLEAN(A2))', desc: 'ทำความสะอาดข้อความที่คัดลอกมาจากระบบอื่นให้ช่องว่างเป็นระเบียบ' },
-          { title: 'FILTER (กรองแถวข้อมูลแบบไดนามิก - Excel 365 / Sheets)', code: '=FILTER(A2:D100, C2:C100="ค้างชำระ", "ไม่มีข้อมูล")', desc: 'ดึงเฉพาะแถวที่ตรงตามเงื่อนไขออกมาแสดงเป็นตารางใหม่โดยอัตโนมัติ' },
-          { title: 'UNIQUE (ดึงรายการที่ไม่ซ้ำกัน - Excel 365 / Sheets)', code: '=UNIQUE(B2:B100)', desc: 'สรุปรายชื่อหมวดหมู่ แผนก หรือเลขห้องที่ไม่ซ้ำกันออกมาทันที' },
-          { title: 'QUERY (คิวรีข้อมูลสไตล์ SQL บน Google Sheets)', code: '=QUERY(A1:D100, "SELECT B, SUM(D) WHERE C = \'ชำระแล้ว\' GROUP BY B", 1)', desc: 'สรุป รวมยอด กรอง และจัดกลุ่มข้อมูลบน Google Sheets ได้ในสูตรเดียว' }
+        const FORMULAS = [
+          // ค้นหา & ดึงข้อมูล
+          { cat: 'ค้นหา & ดึงข้อมูล', name: 'XLOOKUP (รุ่นใหม่ แทน VLOOKUP)', syntax: '=XLOOKUP(ค่าที่ค้นหา, คอลัมน์ค้นหา, คอลัมน์ผลลัพธ์, "ไม่พบ")', desc: 'ค้นหาได้ทั้งซ้ายและขวา ไม่ต้องนับเลขคอลัมน์ แนะนำสำหรับ Excel 365 / 2021+ และ Google Sheets' },
+          { cat: 'ค้นหา & ดึงข้อมูล', name: 'VLOOKUP (ยอดนิยม)', syntax: '=VLOOKUP(A2, $D$2:$F$100, 3, FALSE)', desc: 'ค้นหาค่าจากคอลัมน์ซ้ายสุดของตาราง แล้วดึงค่าในคอลัมน์ที่ระบุ (FALSE = ตรงเป๊ะ)' },
+          { cat: 'ค้นหา & ดึงข้อมูล', name: 'INDEX + MATCH', syntax: '=INDEX(C2:C100, MATCH(A2, B2:B100, 0))', desc: 'ใช้แทน VLOOKUP เมื่อคอลัมน์ที่ต้องการดึงอยู่ทางซ้ายมือ และทำงานเร็วกับไฟล์ขนาดใหญ่' },
+          { cat: 'ค้นหา & ดึงข้อมูล', name: 'FILTER (ดึงหลายแถวตามเงื่อนไข)', syntax: '=FILTER(A2:D100, D2:D100="ค้างชำระ", "ไม่มีข้อมูล")', desc: 'กรองและแสดงข้อมูลทุกแถวที่ตรงเงื่อนไขแบบอัตโนมัติ (เหมาะมากสำหรับทำ Dashboard)' },
+          { cat: 'ค้นหา & ดึงข้อมูล', name: 'UNIQUE (ดึงรายการไม่ซ้ำ)', syntax: '=UNIQUE(B2:B100)', desc: 'ดึงรายชื่อหมวดหมู่หรือแผนกที่ไม่ซ้ำกัน เพื่อนำไปสร้าง Dropdown หรือตารางสรุป KPI' },
+          // เงื่อนไข & สรุปยอด
+          { cat: 'เงื่อนไข & สรุปยอด', name: 'SUMIFS (รวมยอดหลายเงื่อนไข)', syntax: '=SUMIFS(C2:C100, A2:A100, "อาคาร A", B2:B100, "ชำระแล้ว")', desc: 'รวมตัวเลขที่ตรงตามเงื่อนไขตั้งแต่ 1 เงื่อนไขขึ้นไป (หัวใจหลักของการทำ Dashboard)' },
+          { cat: 'เงื่อนไข & สรุปยอด', name: 'COUNTIFS (นับจำนวนหลายเงื่อนไข)', syntax: '=COUNTIFS(A2:A100, "อาคาร A", B2:B100, "ค้างชำระ")', desc: 'นับจำนวนแถวที่ตรงตามเงื่อนไขที่กำหนด เช่น นับจำนวนห้องที่ค้างชำระ' },
+          { cat: 'เงื่อนไข & สรุปยอด', name: 'AVERAGEIFS (หาค่าเฉลี่ยตามเงื่อนไข)', syntax: '=AVERAGEIFS(C2:C100, B2:B100, "ม.ค.")', desc: 'คำนวณค่าเฉลี่ยเฉพาะกลุ่มข้อมูลที่ต้องการ' },
+          { cat: 'เงื่อนไข & สรุปยอด', name: 'IFERROR (ซ่อน Error #N/A, #DIV/0!)', syntax: '=IFERROR(A2/B2, 0)', desc: 'ครอบสูตรที่อาจเกิด Error เพื่อแสดงเป็น 0 หรือ "" ทำให้รายงานสะอาดตา' },
+          { cat: 'เงื่อนไข & สรุปยอด', name: 'IFS (หลายเงื่อนไขไม่ต้องซ้อน IF)', syntax: '=IFS(A2>=80, "ดีมาก", A2>=60, "ผ่าน", TRUE, "ปรับปรุง")', desc: 'ตรวจสอบเงื่อนไขหลายระดับได้อ่านง่ายกว่าการเขียน IF ซ้อนกันหลายชั้น' },
+          // ข้อความ & จัดรูปแบบ
+          { cat: 'ข้อความ & จัดรูปแบบ', name: 'TEXT (แปลงตัวเลข/วันที่เป็นข้อความ)', syntax: '=TEXT(A2, "#,##0.00")', desc: 'จัดรูปแบบตัวเลขหรือวันที่ เช่น =TEXT(TODAY(),"dd mmm yyyy") เพื่อใช้ทำหัวข้อ Dashboard' },
+          { cat: 'ข้อความ & จัดรูปแบบ', name: 'TRIM (ลบช่องว่างเกิน)', syntax: '=TRIM(A2)', desc: 'ลบช่องว่างหน้า-หลังและช่องว่างซ้ำตรงกลาง แก้ปัญหา VLOOKUP หาไม่เจอ' },
+          { cat: 'ข้อความ & จัดรูปแบบ', name: 'TEXTJOIN (รวมข้อความคั่นด้วยเครื่องหมาย)', syntax: '=TEXTJOIN(", ", TRUE, A2:A10)', desc: 'นำข้อความหลายเซลล์มาต่อกัน โดยข้ามเซลล์ว่างให้อัตโนมัติ' },
+          { cat: 'ข้อความ & จัดรูปแบบ', name: 'LEFT / MID / RIGHT', syntax: '=LEFT(A2, 4)', desc: 'ตัดตัวอักษรจากด้านซ้าย (LEFT) ตรงกลาง (MID) หรือด้านขวา (RIGHT)' },
+          // วันที่ & เวลา
+          { cat: 'วันที่ & เวลา', name: 'DATEDIF (คำนวณอายุงาน/ระยะเวลา)', syntax: '=DATEDIF(A2, TODAY(), "Y")', desc: 'นับจำนวนปีเต็ม ("Y"), เดือน ("M"), หรือวัน ("D") ระหว่างวันที่ 2 วัน' },
+          { cat: 'วันที่ & เวลา', name: 'NETWORKDAYS (นับวันทำงานจริง)', syntax: '=NETWORKDAYS(A2, B2, $H$2:$H$10)', desc: 'นับจำนวนวันทำงาน จันทร์-ศุกร์ โดยหักวันหยุดนักขัตฤกษ์ในช่อง H2:H10 ออกให้' },
+          { cat: 'วันที่ & เวลา', name: 'EOMONTH (หาวันสิ้นเดือน)', syntax: '=EOMONTH(TODAY(), 0)', desc: 'หาวันสุดท้ายของเดือนปัจจุบัน (0) หรือเดือนถัดไป (1) สำหรับทำกำหนดชำระบิล' },
+          // การเงิน & บัญชี
+          { cat: 'การเงิน & บัญชี', name: 'PMT (คำนวณค่างวดผ่อนชำระ)', syntax: '=PMT(4.5%/12, 30*12, -2000000)', desc: 'คำนวณยอดผ่อนต่อเดือนของสินเชื่อบ้านหรือรถ (ใส่เงินต้นเป็นค่าติดลบ)' },
+          { cat: 'การเงิน & บัญชี', name: 'BAHTTEXT (แปลงตัวเลขเป็นบาทไทย)', syntax: '=BAHTTEXT(A2)', desc: 'แปลงจำนวนเงินเป็นตัวอักษรภาษาไทย (บาทถ้วน) ใช้ได้ใน Excel โดยตรง' },
+          { cat: 'การเงิน & บัญชี', name: 'SORT (เรียงลำดับข้อมูลอัตโนมัติ)', syntax: '=SORT(A2:C50, 3, -1)', desc: 'เรียงตารางตามคอลัมน์ที่ 3 จากมากไปน้อย (-1) เหมาะสำหรับทำตาราง Top 5 / Top 10' }
         ];
+
+        const DASHBOARD_STEPS = [
+          {
+            step: 'ขั้นตอนที่ 1: เตรียมตารางข้อมูลดิบ (Data Table)',
+            detail: 'จัดข้อมูลให้เป็นคอลัมน์ชัดเจน (แถวแรกเป็นชื่อหัวคอลัมน์ เช่น วันที่, หมวดหมู่, แผนก, ยอดเงิน) ห้ามผสานเซลล์ (Merge Cells) และไม่มีแถวว่างคั่น จากนั้นกด Ctrl + T เพื่อแปลงเป็น Excel Table'
+          },
+          {
+            step: 'ขั้นตอนที่ 2: สร้าง PivotTable แยกเป็นชีตสรุป',
+            detail: 'คลิกในตารางข้อมูล → ไปที่เมนู Insert → PivotTable → สร้างในชีตใหม่ เพื่อใช้สรุปยอดรวม (SUM), ค่าเฉลี่ย (AVG) และนับจำนวน (COUNT) แยกตามเดือนหรือหมวดหมู่'
+          },
+          {
+            step: 'ขั้นตอนที่ 3: สร้างการ์ดตัวชี้วัด (KPI Cards) บนหน้า Dashboard',
+            detail: 'สร้างชีตใหม่ชื่อ "Dashboard" → แทรกกล่องข้อความหรือรูปสี่เหลี่ยมมน (Shapes) → คลิกที่กรอบรูปแล้วพิมพ์ = ในช่อง Formula Bar เพื่อลิงก์ไปยังตัวเลขยอดรวมในชีต PivotTable'
+          },
+          {
+            step: 'ขั้นตอนที่ 4: เพิ่มกราฟสรุป (PivotChart) และ Slicer ตัวกรอง',
+            detail: 'คลิกที่ PivotTable → Insert → PivotChart (แนะนำกราฟแท่งเปรียบเทียบ, กราฟเส้นแนวโน้มรายเดือน, และกราฟโดนัทสัดส่วน) จากนั้นกด Insert → Slicer เพื่อสร้างปุ่มกดกรองตาม "เดือน" หรือ "แผนก" แล้วคลิกขวา Report Connections เพื่อเชื่อม Slicer เข้ากับทุกกราฟ'
+          },
+          {
+            step: 'ขั้นตอนที่ 5: ตกแต่งให้ดูสะอาดตาแบบมืออาชีพ',
+            detail: 'ไปที่เมนู View → เอาติ๊กถูกหน้า Gridlines และ Headings ออก เพื่อซ่อนเส้นตาราง ใช้โทนสีไม่เกิน 2–3 สีหลัก เช่น Teal (#0d9488) และ Slate (#334155) พร้อมเว้นระยะห่างรอบกราฟให้โปร่งอ่านง่าย'
+          }
+        ];
+
+        const SHORTCUTS = [
+          { key: 'Ctrl + T', desc: 'แปลงช่วงข้อมูลเป็น Excel Table อัตโนมัติ' },
+          { key: 'Alt + =', desc: 'ใส่สูตร SUM รวมยอดอัตโนมัติในคลิกเดียว' },
+          { key: 'Ctrl + Shift + L', desc: 'เปิด / ปิดตัวกรองข้อมูล (Filter)' },
+          { key: 'Ctrl + ;', desc: 'ใส่วันที่ปัจจุบันลงในเซลล์ทันที' },
+          { key: 'F4', desc: 'ล็อกเซลล์ ($A$1) ขณะพิมพ์สูตร หรือทำซ้ำคำสั่งล่าสุด' },
+          { key: 'Alt + Enter', desc: 'ขึ้นบรรทัดใหม่ภายในเซลล์เดียวกัน' },
+          { key: 'Ctrl + D', desc: 'คัดลอกสูตร/ข้อมูลจากเซลล์ด้านบนลงมา' },
+          { key: 'Win + V', desc: 'เปิดประวัติคลิปบอร์ดเพื่อเลือกวางหลายข้อความ' }
+        ];
+
+        const cats = ['ทั้งหมด', ...new Set(FORMULAS.map(f => f.cat))];
+        let activeCat = 'ทั้งหมด';
+        let activeTab = 'formulas';
+
         root.innerHTML = `
-          <input type="search" id="ofQ" class="input" placeholder="ค้นหาสูตร Excel เช่น XLOOKUP, SUMIFS, IF, วันที่..." style="margin-bottom:14px;">
-          <div id="ofList" style="display:flex; flex-direction:column; gap:10px;"></div>
+          <div class="controls-row" style="margin-bottom:14px;">
+            <button type="button" class="btn btn-primary" id="offTabFormulas">📘 คลังสูตร Excel / Sheets (${FORMULAS.length})</button>
+            <button type="button" class="btn btn-secondary" id="offTabDash">📊 วิธีสร้าง Dashboard แบบง่าย (5 ขั้นตอน)</button>
+            <button type="button" class="btn btn-secondary" id="offTabKeys">⌨️ คีย์ลัด MS Office ที่ใช้บ่อย</button>
+          </div>
+          <div id="offPaneFormulas">
+            <div class="controls-row">
+              <div class="field" style="flex:2;"><label>ค้นหาสูตรหรือหน้าที่ที่ต้องการ</label><input type="search" id="offSearch" class="input" placeholder="เช่น XLOOKUP, รวมยอด, ค้นหา, วันที่, BAHTTEXT..."></div>
+              <div class="field" style="max-width:220px;"><label>หมวดหมู่</label><select id="offCat" class="select">${cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')}</select></div>
+            </div>
+            <div id="offFormulaList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(310px, 1fr)); gap:12px;"></div>
+          </div>
+          <div id="offPaneDash" style="display:none;">
+            <div style="display:flex; flex-direction:column; gap:12px;">
+              ${DASHBOARD_STEPS.map(s => `
+                <div class="stat-card" style="text-align:left;">
+                  <div style="font-size:15px; font-weight:800; color:var(--brand-dark); margin-bottom:6px;">✅ ${escapeHtml(s.step)}</div>
+                  <div style="font-size:13.5px; line-height:1.65;">${escapeHtml(s.detail)}</div>
+                </div>
+              `).join('')}
+              <div class="stat-card" style="text-align:left; background:var(--brand-soft); border-color:var(--brand);">
+                <div style="font-weight:800; color:var(--brand-dark); margin-bottom:4px;">💡 เคล็ดลับเพิ่มเติม:</div>
+                <div style="font-size:13px;">หากต้องการทำกราฟและ Dashboard ทันทีโดยไม่ต้องเปิด Excel สามารถกดกลับหน้าหลักแล้วใช้เมนู <b>"สร้าง Dashboard กราฟจากไฟล์ CSV/Excel/JSON"</b> หรือ <b>"สร้างกราฟด่วนจากตารางข้อมูล"</b> ในหมวดบัญชี & การเงิน ได้เลยครับ</div>
+              </div>
+            </div>
+          </div>
+          <div id="offPaneKeys" style="display:none;">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th style="width:180px;">ปุ่มคีย์ลัด</th><th>คำอธิบายการใช้งาน</th></tr></thead>
+                <tbody>${SHORTCUTS.map(k => `<tr><td><b style="color:var(--brand-dark); font-family:monospace; font-size:14px;">${escapeHtml(k.key)}</b></td><td>${escapeHtml(k.desc)}</td></tr>`).join('')}</tbody>
+              </table>
+            </div>
+          </div>
         `;
-        const render = () => {
-          const q = root.querySelector('#ofQ').value.toLowerCase();
-          const wrap = root.querySelector('#ofList');
-          wrap.innerHTML = '';
-          formulas.filter(f => f.title.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q) || f.code.toLowerCase().includes(q)).forEach(f => {
-            const card = document.createElement('div');
-            card.style.cssText = 'border:1.5px solid var(--border); border-radius:12px; padding:14px; background:#fff;';
-            card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><b>${escapeHtml(f.title)}</b><button type="button" class="btn btn-secondary" style="padding:5px 12px; font-size:12px;">📋 คัดลอกสูตร</button></div><code style="display:inline-block; margin:6px 0; padding:4px 8px; background:var(--brand-soft); color:var(--brand-dark); border-radius:6px;">${escapeHtml(f.code)}</code><div style="font-size:12.5px; color:var(--muted);">${escapeHtml(f.desc)}</div>`;
-            card.querySelector('button').onclick = () => copyToClipboard(f.code, 'คัดลอกสูตร Excel แล้ว!');
-            wrap.appendChild(card);
+
+        const switchTab = (tab) => {
+          activeTab = tab;
+          root.querySelector('#offPaneFormulas').style.display = tab === 'formulas' ? 'block' : 'none';
+          root.querySelector('#offPaneDash').style.display = tab === 'dash' ? 'block' : 'none';
+          root.querySelector('#offPaneKeys').style.display = tab === 'keys' ? 'block' : 'none';
+          root.querySelector('#offTabFormulas').className = tab === 'formulas' ? 'btn btn-primary' : 'btn btn-secondary';
+          root.querySelector('#offTabDash').className = tab === 'dash' ? 'btn btn-primary' : 'btn btn-secondary';
+          root.querySelector('#offTabKeys').className = tab === 'keys' ? 'btn btn-primary' : 'btn btn-secondary';
+        };
+
+        root.querySelector('#offTabFormulas').onclick = () => switchTab('formulas');
+        root.querySelector('#offTabDash').onclick = () => switchTab('dash');
+        root.querySelector('#offTabKeys').onclick = () => switchTab('keys');
+
+        const renderFormulas = () => {
+          const q = root.querySelector('#offSearch').value.trim().toLowerCase();
+          const list = FORMULAS.filter(f => {
+            if (activeCat !== 'ทั้งหมด' && f.cat !== activeCat) return false;
+            return !q || f.name.toLowerCase().includes(q) || f.syntax.toLowerCase().includes(q) || f.desc.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q);
+          });
+          const wrap = root.querySelector('#offFormulaList');
+          if (!list.length) {
+            wrap.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--muted);">ไม่พบสูตรที่ตรงกับคำค้นหา</div>';
+            return;
+          }
+          wrap.innerHTML = list.map((f, idx) => `
+            <div class="stat-card" style="text-align:left; display:flex; flex-direction:column; justify-content:space-between; gap:8px;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
+                  <b style="font-size:14px; color:var(--brand-dark);">${escapeHtml(f.name)}</b>
+                  <span class="brand-badge" style="margin:0;">${escapeHtml(f.cat)}</span>
+                </div>
+                <div style="font-size:12.5px; color:var(--muted); margin-bottom:8px;">${escapeHtml(f.desc)}</div>
+                <code style="display:block; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:12px; word-break:break-all; color:var(--ink);">${escapeHtml(f.syntax)}</code>
+              </div>
+              <button type="button" class="btn btn-secondary" data-copy-fml="${escapeHtml(f.syntax)}" style="padding:5px 12px; font-size:12px; align-self:flex-start;">📋 คัดลอกสูตร</button>
+            </div>
+          `).join('');
+          wrap.querySelectorAll('[data-copy-fml]').forEach(b => {
+            b.onclick = () => copyToClipboard(b.dataset.copyFml, 'คัดลอกสูตร Excel เรียบร้อย!');
           });
         };
-        root.querySelector('#ofQ').oninput = render;
-        render();
+
+        root.querySelector('#offSearch').oninput = renderFormulas;
+        root.querySelector('#offCat').onchange = (e) => { activeCat = e.target.value; renderFormulas(); };
+        renderFormulas();
       },
 
       'date-calc-pro': (root) => {
