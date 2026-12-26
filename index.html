@@ -469,6 +469,25 @@
     </div>
   </div>
 
+  <div class="popup-overlay" id="pdfPreviewModalOverlay" role="dialog" aria-modal="true">
+    <div class="popup-box" style="max-width:960px; max-height:92vh;">
+      <div class="popup-header">
+        <div>
+          <div style="font-weight:800; font-size:15.5px; color:var(--brand-dark);">👁️ ตัวอย่างไฟล์ PDF ก่อนดาวน์โหลด</div>
+          <div id="pdfPreviewMeta" style="font-size:12px; color:var(--muted);">กำลังเตรียมเอกสาร...</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary" id="pdfPreviewOpenTabBtn" style="padding:6px 12px; font-size:13px;">↗ เปิดแท็บใหม่</button>
+          <button type="button" class="btn btn-primary" id="pdfPreviewConfirmDlBtn" style="padding:6px 14px; font-size:13px;">📥 ยืนยันดาวน์โหลด PDF</button>
+          <button type="button" class="btn btn-secondary" id="pdfPreviewCloseBtn" style="padding:6px 12px; font-size:13px;">✕ ปิด</button>
+        </div>
+      </div>
+      <div style="padding:14px; background:#f8fafc; flex:1; display:flex; flex-direction:column; min-height:460px;">
+        <iframe id="pdfPreviewFrame" title="PDF Preview" style="width:100%; height:70vh; border:1px solid var(--border); border-radius:10px; background:#fff;"></iframe>
+      </div>
+    </div>
+  </div>
+
   <div class="popup-overlay" id="menuPopupOverlay" role="dialog" aria-modal="true">
     <div class="popup-box">
       <div class="popup-header">
@@ -608,78 +627,88 @@
     }
 
     function downloadBlob(blob, filename) {
+      if (
+        blob &&
+        (blob.type === 'application/pdf' || /\.pdf$/i.test(String(filename || ''))) &&
+        typeof window.openPdfPreviewModal === 'function'
+      ) {
+        window.openPdfPreviewModal(blob, filename);
+        return;
+      }
       const url = URL.createObjectURL(blob);
       triggerDownload(url, filename);
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
 
-    function loadImageFile(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => resolve({ img, dataUrl: e.target.result });
-          img.onerror = () => reject(new Error('ไม่สามารถโหลดรูปภาพได้'));
-          img.src = e.target.result;
+    (function setupPdfPreviewModal() {
+      let currentPreviewBlob = null;
+      let currentPreviewName = 'document.pdf';
+      let currentPreviewUrl = null;
+
+      const overlay = document.getElementById('pdfPreviewModalOverlay');
+      const frame = document.getElementById('pdfPreviewFrame');
+      const meta = document.getElementById('pdfPreviewMeta');
+      const confirmBtn = document.getElementById('pdfPreviewConfirmDlBtn');
+      const openTabBtn = document.getElementById('pdfPreviewOpenTabBtn');
+      const closeBtn = document.getElementById('pdfPreviewCloseBtn');
+
+      const closeModal = () => {
+        if (overlay) overlay.classList.remove('open');
+        if (frame) frame.src = 'about:blank';
+        if (currentPreviewUrl) {
+          URL.revokeObjectURL(currentPreviewUrl);
+          currentPreviewUrl = null;
+        }
+        currentPreviewBlob = null;
+      };
+
+      window.openPdfPreviewModal = (blob, filename = 'document.pdf') => {
+        if (!overlay || !frame) {
+          const url = URL.createObjectURL(blob);
+          triggerDownload(url, filename);
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          return;
+        }
+        if (currentPreviewUrl) URL.revokeObjectURL(currentPreviewUrl);
+        currentPreviewBlob = blob;
+        currentPreviewName = filename || 'document.pdf';
+        currentPreviewUrl = URL.createObjectURL(blob);
+        frame.src = currentPreviewUrl;
+        if (meta) {
+          meta.textContent = `ไฟล์: ${currentPreviewName} • ขนาด: ${formatBytes(blob.size)}`;
+        }
+        overlay.classList.add('open');
+      };
+
+      if (confirmBtn) {
+        confirmBtn.onclick = () => {
+          if (!currentPreviewBlob) return;
+          const url = URL.createObjectURL(currentPreviewBlob);
+          triggerDownload(url, currentPreviewName);
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          notify(`ดาวน์โหลด "${currentPreviewName}" เรียบร้อยแล้ว!`);
         };
-        reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์ได้'));
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function formatBytes(bytes) {
-      if (!bytes) return '0 B';
-      const k = 1024, sizes = ['B', 'KB', 'MB', 'GB'];
-      const i = Math.floor(Math.log(bytes) / Math.log(k));
-      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-    }
-
-    function createFileSizeNotice(containerEl, files, kind = 'video') {
-      if (!containerEl) return;
-      const list = Array.from(files || []).filter(Boolean);
-      if (!list.length) {
-        containerEl.innerHTML = '';
-        return;
-      }
-      const totalBytes = list.reduce((sum, f) => sum + (f.size || 0), 0);
-      const warnThreshold = kind === 'video' ? 120 * 1024 * 1024 : 50 * 1024 * 1024;
-      const isLarge = totalBytes >= warnThreshold;
-      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-
-      const summaryText = list.length === 1
-        ? `ไฟล์ที่เลือก: ${list[0].name} (${formatBytes(list[0].size)})`
-        : `เลือกแล้ว ${list.length} ไฟล์ • ขนาดรวม: ${formatBytes(totalBytes)}`;
-
-      let extraWarn = '';
-      if (isLarge) {
-        extraWarn = ` — ⚠️ ไฟล์ค่อนข้างใหญ่${isMobile ? ' (บนมือถือ/แท็บเล็ตหน่วยความจำมีจำกัด อาจเรนเดอร์ช้าหรือค้างได้)' : ' อาจใช้เวลาและหน่วยความจำในการประมวลผลมากขึ้น'}`;
-      } else if (isMobile && kind === 'video') {
-        extraWarn = ' — 💡 แนะนำให้ใช้คลิปสั้นหรือความละเอียดพอเหมาะบนอุปกรณ์พกพา';
       }
 
-      containerEl.innerHTML = `
-        <div style="padding:9px 13px; border-radius:10px; font-size:12.5px; font-weight:700; margin-bottom:12px; border:1px solid ${isLarge ? '#f59e0b' : 'var(--border-hover)'}; background:${isLarge ? '#fef3c7' : 'var(--brand-soft)'}; color:${isLarge ? '#92400e' : 'var(--brand-dark)'};">
-          📦 ${escapeHtml(summaryText + extraWarn)}
-        </div>
-      `;
-    }
+      if (openTabBtn) {
+        openTabBtn.onclick = () => {
+          if (currentPreviewUrl) window.open(currentPreviewUrl, '_blank', 'noopener,noreferrer');
+        };
+      }
 
-    let activeCleanup = null;
-    function registerCleanup(fn) {
-      activeCleanup = fn;
-    }
-    function runCleanup() {
-      if (typeof activeCleanup === 'function') {
-        try { activeCleanup(); } catch (_) {}
+      if (closeBtn) closeBtn.onclick = closeModal;
+      if (overlay) {
+        overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
       }
-      activeCleanup = null;
-      if (window.speechSynthesis) {
-        try { window.speechSynthesis.cancel(); } catch (_) {}
-      }
-    }
+    })();
 
     function safeStorageGet(key, fallback = '') {
-      try { return localStorage.getItem(key) ?? fallback; } catch (_) { return fallback; }
+      try {
+        const v = localStorage.getItem(key);
+        return v === null ? fallback : v;
+      } catch (_) {
+        return fallback;
+      }
     }
     function safeStorageSet(key, val) {
       try { localStorage.setItem(key, val); return true; } catch (_) { return false; }
@@ -10797,6 +10826,8 @@ https://example.com/item-2
         if (menuOverlay) menuOverlay.classList.remove('open');
         const bModal = document.getElementById('backupModalOverlay');
         if (bModal) bModal.classList.remove('open');
+        const pModal = document.getElementById('pdfPreviewModalOverlay');
+        if (pModal) pModal.classList.remove('open');
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
