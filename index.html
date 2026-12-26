@@ -4997,13 +4997,53 @@ https://example.com/item-2
           'กระเพรา': 'กะเพรา', 'รณรงค์': 'รณรงค์ (ถูกต้อง)', 'ผัดไท': 'ผัดไทย', 'ไอศครีม': 'ไอศกรีม'
         };
         root.innerHTML = `
+          <label class="dropzone">
+            <input type="file" id="scFile" accept=".txt,.csv,.md,.srt,.doc,.html,.pdf,application/pdf,text/*">
+            <div class="dropzone-title">อัปโหลดไฟล์เอกสาร (.TXT, .PDF, .DOC, .CSV, .SRT) เพื่อตรวจคำสะกดผิด</div>
+            <div class="dropzone-sub">หรือพิมพ์ / วางข้อความลงในช่องด้านล่างได้โดยตรง</div>
+          </label>
+          <div id="scFileStatus" style="font-size:12.5px; color:var(--brand-dark); margin-bottom:8px;"></div>
           <textarea id="scIn" class="textarea" placeholder="วางข้อความเพื่อตรวจคำที่มักเขียนผิด (เช่น อนุญาติ, สังเกตุ, อัพเดท, กระเพรา)..."></textarea>
-          <button type="button" class="btn btn-primary" id="scRun" style="margin-top:10px;">🔍 ตรวจคำสะกดผิด & แก้ไขอัตโนมัติ</button>
+          <div class="controls-row" style="margin-top:10px;">
+            <button type="button" class="btn btn-primary" id="scRun">🔍 ตรวจคำสะกดผิด & แก้ไขอัตโนมัติ</button>
+            <button type="button" class="btn btn-secondary" id="scCopy" disabled>📋 คัดลอกข้อความที่แก้แล้ว</button>
+            <button type="button" class="btn btn-secondary" id="scDl" disabled>📥 ดาวน์โหลดไฟล์ที่แก้แล้ว (.TXT)</button>
+          </div>
           <div id="scRes" class="preview-box" style="text-align:left; display:none;"></div>
         `;
+        let lastFixedText = '';
+        let lastBaseName = 'checked_document';
+
+        root.querySelector('#scFile').onchange = (e) => runSafe(async () => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          lastBaseName = f.name.replace(/\.[^.]+$/, '') + '_fixed';
+          const statusEl = root.querySelector('#scFileStatus');
+          statusEl.textContent = `⏳ กำลังอ่านข้อความจากไฟล์ ${f.name}...`;
+
+          let extracted = '';
+          if ((f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) && window.pdfjsLib) {
+            const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+            const parts = [];
+            for (let i = 1; i <= pdf.numPages; i++) {
+              const page = await pdf.getPage(i);
+              const content = await page.getTextContent();
+              parts.push(content.items.map(it => it.str).join(' '));
+            }
+            extracted = parts.join('\n\n');
+          } else {
+            const raw = await f.text();
+            extracted = /\.(doc|html?)$/i.test(f.name) ? raw.replace(/<[^>]+>/g, ' ').replace(/\s{2,}/g, ' ').trim() : raw;
+          }
+
+          root.querySelector('#scIn').value = extracted;
+          statusEl.textContent = `✅ โหลดไฟล์ "${f.name}" เรียบร้อย (${extracted.length.toLocaleString()} ตัวอักษร) กดปุ่มตรวจคำสะกดผิดได้ทันที`;
+          notify(`โหลดไฟล์ ${f.name} เรียบร้อยแล้ว`);
+        }, 'ไม่สามารถอ่านข้อความจากไฟล์ได้');
+
         root.querySelector('#scRun').onclick = () => {
           let txt = root.querySelector('#scIn').value;
-          if (!txt.trim()) return notify('กรุณาพิมพ์ข้อความก่อนตรวจสอบ', 'error');
+          if (!txt.trim()) return notify('กรุณาพิมพ์ข้อความหรืออัปโหลดไฟล์ก่อนตรวจสอบ', 'error');
           const found = [];
           Object.entries(dict).forEach(([wrong, right]) => {
             if (!right.includes('(ถูกต้อง)') && txt.includes(wrong)) {
@@ -5011,11 +5051,21 @@ https://example.com/item-2
               txt = txt.split(wrong).join(right);
             }
           });
+          lastFixedText = txt;
+          root.querySelector('#scCopy').disabled = false;
+          root.querySelector('#scDl').disabled = false;
           const box = root.querySelector('#scRes');
           box.style.display = 'block';
           box.innerHTML = found.length
             ? `<div>${found.join('<br>')}</div><hr><div style="margin-top:10px;"><b>ข้อความที่แก้ไขให้ถูกต้องแล้ว:</b><p style="white-space:pre-wrap;">${escapeHtml(txt)}</p></div>`
             : `<div style="color:var(--success); font-weight:700;">✅ ไม่พบคำที่มักสะกดผิดในฐานข้อมูล</div>`;
+        };
+
+        root.querySelector('#scCopy').onclick = () => copyToClipboard(lastFixedText, 'คัดลอกข้อความที่แก้แล้ว!');
+        root.querySelector('#scDl').onclick = () => {
+          if (!lastFixedText) return notify('ยังไม่มีข้อความที่แก้ไขให้ดาวน์โหลด', 'error');
+          downloadBlob(new Blob(['\ufeff' + lastFixedText], { type: 'text/plain;charset=utf-8' }), `${lastBaseName}.txt`);
+          notify('ดาวน์โหลดไฟล์ที่แก้ไขแล้วเรียบร้อย!');
         };
       },
 
