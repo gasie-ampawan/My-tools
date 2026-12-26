@@ -3311,12 +3311,147 @@
         let baseImgCanvas = null, isPdf = false, origFile = null;
         const c = root.querySelector('#pccC'), ctx = c.getContext('2d');
 
+        const render = () => {
+          if (!baseImgCanvas) return;
+          c.width = baseImgCanvas.width;
+          c.height = baseImgCanvas.height;
+          ctx.drawImage(baseImgCanvas, 0, 0);
+
+          const purpose = root.querySelector('#pccPurpose').value.trim();
+          const signer = root.querySelector('#pccSigner').value.trim();
+          const dateStr = root.querySelector('#pccDate').value.trim();
+          const col = root.querySelector('#pccColor').value;
+
+          ctx.save();
+          ctx.translate(c.width / 2, c.height / 2);
+          ctx.rotate(-0.42);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = Math.max(3, Math.round(c.width * 0.005));
+          const span = Math.max(c.width, c.height) * 0.65;
+          const gap = Math.max(34, Math.round(c.height * 0.08));
+          ctx.beginPath();
+          ctx.moveTo(-span, -gap); ctx.lineTo(span, -gap);
+          ctx.moveTo(-span, gap); ctx.lineTo(span, gap);
+          ctx.stroke();
+
+          ctx.fillStyle = col;
+          ctx.textAlign = 'center';
+          const fSize = Math.max(18, Math.round(c.width * 0.032));
+          ctx.font = `bold ${fSize}px "Noto Sans Thai", sans-serif`;
+          ctx.fillText('สำเนาถูกต้อง', 0, -gap + fSize * 1.15);
+          ctx.font = `${Math.round(fSize * 0.78)}px "Noto Sans Thai", sans-serif`;
+          ctx.fillText(purpose, 0, 0);
+          ctx.fillText(`${signer}   ${dateStr}`, 0, gap - fSize * 0.4);
+          ctx.restore();
+        };
+
         root.querySelectorAll('[data-pcc-tpl]').forEach(btn => {
           btn.onclick = () => {
             root.querySelector('#pccPurpose').value = btn.dataset.pccTpl;
             render();
             notify('เปลี่ยนข้อความวัตถุประสงค์แล้ว');
           };
+        });
+
+        ['#pccPurpose', '#pccSigner', '#pccDate', '#pccColor'].forEach(s => {
+          root.querySelector(s).oninput = render;
+        });
+
+        root.querySelector('#pccFile').onchange = (e) => runSafe(async () => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          origFile = f;
+          isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+          const tmp = document.createElement('canvas');
+          if (isPdf && window.pdfjsLib) {
+            const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+            const page = await pdf.getPage(1);
+            const vp = page.getViewport({ scale: 1.4 });
+            tmp.width = vp.width; tmp.height = vp.height;
+            await page.render({ canvasContext: tmp.getContext('2d'), viewport: vp }).promise;
+          } else {
+            const { img } = await loadImageFile(f);
+            tmp.width = img.width; tmp.height = img.height;
+            tmp.getContext('2d').drawImage(img, 0, 0);
+          }
+          baseImgCanvas = tmp;
+          root.querySelector('#pccDl').disabled = false;
+          render();
+          notify('โหลดเอกสารเรียบร้อยแล้ว');
+        }, 'ไม่สามารถโหลดไฟล์เอกสารได้');
+
+        root.querySelector('#pccDl').onclick = () => runSafe(async () => {
+          if (!baseImgCanvas) return;
+          render();
+          if (isPdf) {
+            const outDoc = await PDFLib.PDFDocument.create();
+            const jpg = await outDoc.embedJpg(dataUrlToUint8Array(c.toDataURL('image/jpeg', 0.92)));
+            const pg = outDoc.addPage([c.width, c.height]);
+            pg.drawImage(jpg, { x: 0, y: 0, width: c.width, height: c.height });
+            downloadBlob(new Blob([await outDoc.save()], { type: 'application/pdf' }), 'certified_' + (origFile?.name || 'copy.pdf'));
+          } else {
+            triggerDownload(c.toDataURL('image/png'), 'certified_copy.png');
+          }
+          notify('ประทับตราขีดคร่อมรับรองสำเนาถูกต้องเรียบร้อย!');
+        }, 'ไม่สามารถบันทึกเอกสารได้');
+      },
+
+      'pdf-redact': (root) => {
+        root.innerHTML = `
+          <label class="dropzone"><input type="file" id="prdFile" accept="application/pdf"><div class="dropzone-title">เลือกไฟล์ PDF แล้วลากกรอบสีดำปิดทับข้อมูลลับถาวร</div></label>
+          <div id="prdNotice"></div>
+          <div class="controls-row">
+            <div class="field" style="max-width:190px;"><label>เลือกหน้าที่ต้องการปิดบัง</label><select id="prdPageSel" class="select" disabled></select></div>
+            <button type="button" class="btn btn-secondary" id="prdUndo">↩️ ลบกรอบล่าสุด</button>
+            <button type="button" class="btn btn-primary" id="prdRun" disabled>🖤 บันทึก PDF ปิดบังข้อมูลลับ</button>
+          </div>
+          <div class="preview-box"><canvas id="prdC" style="max-width:100%; max-height:460px; cursor:crosshair; touch-action:none; border:1px solid var(--border);"></canvas></div>
+        `;
+        const c = root.querySelector('#prdC'), ctx = c.getContext('2d');
+        let srcBytes = null, pdfDocJs = null, curPage = 1, baseCvs = null;
+        let boxesByPage = {}, dragStart = null, dragCur = null;
+
+        const getPt = (e) => {
+          const r = c.getBoundingClientRect();
+          return {
+            x: (e.clientX - r.left) * (c.width / (r.width || c.width)),
+            y: (e.clientY - r.top) * (c.height / (r.height || c.height))
+          };
+        };
+
+        const redraw = () => {
+          if (!baseCvs) return;
+          c.width = baseCvs.width; c.height = baseCvs.height;
+          ctx.drawImage(baseCvs, 0, 0);
+          ctx.fillStyle = '#000000';
+          (boxesByPage[curPage] || []).forEach(b => ctx.fillRect(b.x, b.y, b.w, b.h));
+          if (dragStart && dragCur) {
+            ctx.fillStyle = 'rgba(0,0,0,0.65)';
+            ctx.fillRect(
+              Math.min(dragStart.x, dragCur.x),
+              Math.min(dragStart.y, dragCur.y),
+              Math.abs(dragCur.x - dragStart.x),
+              Math.abs(dragCur.y - dragStart.y)
+            );
+          }
+        };
+
+        const loadPagePreview = async (pageNo) => {
+          if (!pdfDocJs) return;
+          curPage = pageNo;
+          const page = await pdfDocJs.getPage(pageNo);
+          const vp = page.getViewport({ scale: 1.1 });
+          baseCvs = document.createElement('canvas');
+          baseCvs.width = vp.width; baseCvs.height = vp.height;
+          await page.render({ canvasContext: baseCvs.getContext('2d'), viewport: vp }).promise;
+          redraw();
+        };
+
+        c.addEventListener('pointerdown', (e) => {
+          if (!baseCvs) return;
+          e.preventDefault();
+          try { c.setPointerCapture(e.pointerId); } catch (_) {}
+          dragStart = getPt(e); dragCur = dragStart;
         });
         c.addEventListener('pointermove', (e) => {
           if (!dragStart) return;
