@@ -717,6 +717,40 @@
       try { localStorage.removeItem(key); } catch (_) {}
     }
 
+    function formatBytes(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return b + ' B';
+      if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+      if (b < 1073741824) return (b / 1048576).toFixed(2) + ' MB';
+      return (b / 1073741824).toFixed(2) + ' GB';
+    }
+
+    function createFileSizeNotice(containerEl, fileList, kind = 'pdf') {
+      if (!containerEl) return;
+      const files = Array.from(fileList || []).filter(Boolean);
+      if (!files.length) { containerEl.innerHTML = ''; return; }
+      const total = files.reduce((s, f) => s + (f.size || 0), 0);
+      const warnLimit = kind === 'video' ? 120 * 1048576 : 40 * 1048576;
+      const isLarge = total > warnLimit;
+      containerEl.innerHTML = `<div style="margin:6px 0 12px; padding:8px 12px; border-radius:10px; font-size:12.5px; border:1px solid ${isLarge ? '#f59e0b' : 'var(--border)'}; background:${isLarge ? '#fffbeb' : 'var(--bg)'}; color:${isLarge ? '#92400e' : 'var(--muted)'};">📎 เลือกไฟล์แล้ว <b>${files.length}</b> ไฟล์ • ขนาดรวม: <b>${formatBytes(total)}</b>${isLarge ? ' (ไฟล์ขนาดใหญ่ อาจใช้เวลาประมวลผลสักครู่)' : ''}</div>`;
+    }
+
+    function loadImageFile(file) {
+      return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error('ไม่พบไฟล์รูปภาพ'));
+        const reader = new FileReader();
+        reader.onload = () => {
+          const dataUrl = reader.result;
+          const img = new Image();
+          img.onload = () => resolve({ img, dataUrl });
+          img.onerror = () => reject(new Error('ไม่สามารถเปิดอ่านไฟล์รูปภาพนี้ได้'));
+          img.src = dataUrl;
+        };
+        reader.onerror = () => reject(new Error('ไม่สามารถอ่านไฟล์ได้'));
+        reader.readAsDataURL(file);
+      });
+    }
+
     const _toolCleanups = [];
     function registerCleanup(fn) {
       if (typeof fn === 'function') _toolCleanups.push(fn);
