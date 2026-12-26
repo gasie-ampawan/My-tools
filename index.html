@@ -717,6 +717,17 @@
       try { localStorage.removeItem(key); } catch (_) {}
     }
 
+    const _toolCleanups = [];
+    function registerCleanup(fn) {
+      if (typeof fn === 'function') _toolCleanups.push(fn);
+    }
+    function runCleanup() {
+      while (_toolCleanups.length) {
+        const fn = _toolCleanups.pop();
+        try { fn(); } catch (_) {}
+      }
+    }
+
     function bytesToBase64(uint8Arr) {
       let bin = '';
       const chunkSize = 0x8000;
